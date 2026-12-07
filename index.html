@@ -10,10 +10,11 @@
 <div class="pickgrid" id="equipment"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
 </section>
-<p class="battle-rules">各武将の初期兵力は10,000。各ターン1回、敵の生存武将1人に500〜2,000ダメージ。a・Aの兵力が0になると即決着。8ターン終了で両方の大将が残っていれば引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="troops-8-turns"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><button id="play">⚔ 対戦する</button><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">以前の点数制とは別集計です。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
+<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="weighted-stats-8-turns"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。知略と戦法は未反映です。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">能力値を反映した対戦だけを集計しています。以前の成績は上書きしません。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
 'use strict';
 const $ = id => document.getElementById(id);
-const key = 'team-battle-troops-v1';
+const key = 'team-battle-stats-v1';
+let statByName=null;
 const lineupKey = 'team-battle-lineup-v1';
 // Selectable names only. Equippable tactics should be stored per lineup slot, separately from this roster.
 const roster = [
@@ -222,7 +223,7 @@ function syncLineup(teams){
   }
   const valid=teams.every(validTeam);
   $('lineupMessage').textContent=valid?'':'各チームに異なる武将を3人選んでください。';
-  $('play').disabled=!valid;
+  $('play').disabled=!valid||!statByName;
   return valid;
 }
 function onLineupChange(){
@@ -233,24 +234,33 @@ function onLineupChange(){
   }
 }
 
-const MAX_TROOPS=10000, TURN_LIMIT=8, MIN_HIT=500, MAX_HIT=2000;
+
+const MAX_TROOPS=10000, TURN_LIMIT=8, MIN_HIT=100, MAX_HIT=1300;
+const DAMAGE_MODEL=Object.freeze({braveryPivot:45,leadershipScale:1100,troopPower:0.85,troopBonusFloor:0.12});
 const fmt=n=>n.toLocaleString('ja-JP');
+// Roll is uniform on [0, 1). Bravery skews it upward; defense and troops scale only the part above the 100-point floor.
+function rollDamage(bravery,leadership,troops,roll){
+  const draw=Math.pow(roll,DAMAGE_MODEL.braveryPivot/bravery);
+  const guard=1/(1+leadership/DAMAGE_MODEL.leadershipScale);
+  const ratio=Math.max(0,Math.min(1,troops/MAX_TROOPS));
+  const troopsFactor=DAMAGE_MODEL.troopBonusFloor+(1-DAMAGE_MODEL.troopBonusFloor)*Math.pow(Math.sin(Math.PI*ratio/2),DAMAGE_MODEL.troopPower);
+  return Math.max(MIN_HIT,Math.min(MAX_HIT,Math.round(MIN_HIT+(MAX_HIT-MIN_HIT)*draw*guard*troopsFactor)));
+}
 // Slot order: 0=a, 1=b, 2=c, 3=A, 4=B, 5=C. Leaders are always 0 and 3.
-function simulateBattle(rng=Math.random){
+function simulateBattle(fighters,rng=Math.random){
   const troops=Array(6).fill(MAX_TROOPS), turns=[];
   const randomIndex=count=>Math.floor(rng()*count);
   for(let turn=1;turn<=TURN_LIMIT;turn++){
-    const order=[0,1,2,3,4,5].filter(i=>troops[i]>0);
-    for(let i=order.length-1;i>0;i--){
-      const j=randomIndex(i+1);
-      [order[i],order[j]]=[order[j],order[i]];
-    }
+    const order=[0,1,2,3,4,5].filter(i=>troops[i]>0)
+      .map(i=>({i,tie:rng()}))
+      .sort((a,b)=>fighters[b.i].speed-fighters[a.i].speed||a.tie-b.tie||a.i-b.i)
+      .map(x=>x.i);
     const events=[];
     for(const attacker of order){
       if(!troops[attacker])continue;
       const candidates=(attacker<3?[3,4,5]:[0,1,2]).filter(i=>troops[i]>0);
       const target=candidates[randomIndex(candidates.length)];
-      const hit=MIN_HIT+randomIndex(MAX_HIT-MIN_HIT+1);
+      const hit=rollDamage(fighters[attacker].bravery,fighters[target].leadership,troops[attacker],rng());
       const loss=Math.min(troops[target],hit);
       troops[target]-=loss;
       events.push({attacker,target,hit,loss,left:troops[target]});
@@ -262,6 +272,29 @@ function simulateBattle(rng=Math.random){
     turns.push(events);
   }
   return {outcome:'d',troops,turns};
+}
+async function loadWarlordStats(){
+  const message=$('statStatus');
+  try{
+    const response=await fetch('./data/warlord-stats-lv50.json',{cache:'no-cache'});
+    if(!response.ok)throw Error('stats HTTP '+response.status);
+    const data=await response.json();
+    if(data.schemaVersion!==1||data.level!==50||!Array.isArray(data.warlords))throw Error('stats schema');
+    const map=new Map();
+    for(const {name,stats} of data.warlords){
+      if(typeof name!=='string'||map.has(name)||!stats||!['bravery','intelligence','speed','leadership'].every(k=>Number.isFinite(stats[k])&&stats[k]>0))throw Error('invalid stats row');
+      map.set(name,stats);
+    }
+    if(!roster.every(name=>map.has(name)))throw Error('incomplete roster stats');
+    statByName=map;
+    message.textContent='';
+    syncLineup(getLineup());syncTactics();
+  }catch(err){
+    statByName=null;
+    message.textContent='Lv.50基礎値を読み込めませんでした。ページを再読み込みしてお試しください。';
+    $('play').disabled=true;
+    console.error(err);
+  }
 }
 function members(id,labels,vals,names){
   const cards=Array.from(labels,(slot,i)=>{
@@ -318,15 +351,15 @@ function render(){
 }
 $('play').onclick=()=>{
   const teams=getLineup();
-  if(!syncLineup(teams))return;
+  if(!syncLineup(teams)||!statByName)return;
   picked=teams;saveLineup();syncTactics();saveTactics();
-  const result=simulateBattle();
+  const result=simulateBattle(teams.flat().map(name=>statByName.get(name)));
   s[result.outcome]++;
   s.h.unshift({...result,aNames:teams[0],bNames:teams[1],aTactics:tacticsSnapshot(0),bTactics:tacticsSnapshot(1)});s.h=s.h.slice(0,10);save();render();
 };
 $('reset').onclick=()=>{
   if(confirm('兵力制の対戦成績を消去しますか？')){s=fresh();save();render();}
 };
-syncLineup(picked);syncTactics();render();
+syncLineup(picked);syncTactics();render();loadWarlordStats();
 </script></body></html>
 
