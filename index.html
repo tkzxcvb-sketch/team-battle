@@ -1,7 +1,7 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827"><title>TEAM BATTLE</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1,h2,p{text-align:center}h1{letter-spacing:3px}small{color:#cbd5e1}.teams,.stats{display:flex;gap:10px;align-items:center}.team{flex:1;padding:16px 8px;border-radius:18px;text-align:center;background:#16447e}.red{background:#842c40}.score{font-size:48px;font-weight:bold;margin:12px}.members{display:flex;gap:5px}.member{flex:1;background:#ffffff20;border-radius:8px;padding:8px 2px}.member b{display:block;font-size:26px;margin:5px}button{width:100%;border:0;border-radius:12px;padding:17px;font: bold 18px -apple-system,sans-serif;background:#f2c45c;color:#101827;margin:10px 0;cursor:pointer}button.secondary{background:#29364a;color:white;font-size:15px}.panel{background:#1c293b;padding:16px;border-radius:16px;margin-top:16px}.stats>div{flex:1;text-align:center}.stats b{display:block;font-size:28px;margin:8px}.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff18}#status{min-height:32px}#notice{font-size:12px;color:#cbd5e1}.roster h2,.roster p{text-align:left;margin:.3em 0}.pickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px}.pickgrid fieldset{border:1px solid #7890ad;margin:0;padding:8px;border-radius:10px;min-width:0}.pickgrid legend{font-weight:700;padding:0 5px}.slot{display:flex;align-items:center;gap:5px;padding:4px 0}.slot label{width:1.15em;text-align:center;font-weight:bold;flex:none}.slot select{width:100%;min-width:0;min-height:44px;background:#101827;color:#fff;border:1px solid #91a3b9;border-radius:7px;padding:4px;font:inherit;font-size:16px}.slot select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}.slot select[aria-invalid=true]{border-color:#ff938d}.member{min-width:0}.member-name{display:block;font-size:clamp(.59rem,2.2vw,.86rem);overflow-wrap:anywhere;line-height:1.45}.roster-copy{color:#cbd5e1;font-size:.87rem}.roster-copy a{color:#b7d8ff}#lineupMessage{color:#ffd38b;font-size:.88rem;min-height:1.2em}#play:disabled{opacity:.55;cursor:not-allowed}@media(max-width:360px){.pickgrid{gap:5px}.pickgrid fieldset{padding:4px}.roster{padding:10px}}.equip-panel>h2{margin:.1em 0 .2em}.equip-panel>.roster-copy{text-align:left}.equip-side{min-width:0}.equip-side h3{margin:.25em 0;color:#dce8f8;font-size:.95rem}.equip-card{min-width:0;border:1px solid #667b96;border-radius:8px;padding:8px;margin:6px 0}.equip-card summary{cursor:pointer;font-size:.86rem;font-weight:bold}.equip-note{display:block;font-size:.78rem;color:#cbd5e1;min-height:1.25em;margin:.4em 0}.equip-note a{color:#b7d8ff}.equip-card label{display:block;margin-top:5px;color:#cbd5e1;font-size:.78rem}.equip-card select{display:block;width:100%;min-width:0;min-height:41px;color:#fff;background:#101827;border:1px solid #91a3b9;border-radius:6px;padding:4px;font-family:inherit;font-size:16px}.equip-card summary:focus-visible,.equip-card select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}@media(max-width:390px){#equipment.pickgrid{grid-template-columns:1fr}}.battle-rules,.battle-footnote{color:#cbd5e1;font-size:.87rem}.battle-rules{line-height:1.55}.score{font-size:clamp(1.3rem,6vw,2.55rem);line-height:1.15;margin:8px 0 2px}.total-caption{display:block;margin-bottom:8px}.member .troops-number{font-size:clamp(.59rem,2.5vw,.98rem);font-variant-numeric:tabular-nums;margin:4px 0}.member .unit-label{font-size:.64rem}.member .troop-bar{display:block;width:90%;height:4px;margin:4px auto;border-radius:4px;background:#121d2c}.member .troop-bar::-webkit-progress-bar{background:#121d2c;border-radius:4px}.member .troop-bar::-webkit-progress-value{background:#f6cf7d;border-radius:4px}.member .troop-bar::-moz-progress-bar{background:#f6cf7d;border-radius:4px}.member-down .member-name{color:#ffb1a9}.troop-log summary{cursor:pointer;font-weight:bold}.turn-log{margin:.75em 0 0;padding:9px 10px;background:#111a2a;border-radius:9px}.turn-log h3{margin:0 0 5px;font-size:.9rem}.turn-log ul{margin:0;padding-left:1.2rem;font-size:.83rem}.turn-log li+li{margin-top:4px}.turn-log .defeat{color:#ffe2b2;font-weight:700}.history-pair{font-size:.9rem;font-variant-numeric:tabular-nums}.line{gap:7px;align-items:center;flex-wrap:wrap}.unit-label,.total-caption{color:#e6eef9}.equip-conflict{color:#ffd29a;text-align:left;font-size:.87rem}.equip-conflict:empty{display:none}.equip-card select[aria-invalid=true]{outline:2px solid #ff938d}.slot{align-items:flex-start}.slot>label{margin-top:12px}.slot-choice{flex:1;min-width:0}.identity{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 2px;min-width:0}.identity small{display:inline-block;padding:2px 4px;border-radius:4px;background:#263952;color:#e6eef9;font-size:.68rem;line-height:1.35;overflow-wrap:anywhere}.identity .identity-family{background:#344137;color:#eff7d7}.member .identity{display:grid;gap:2px;text-align:center;justify-items:center}.member .identity small{font-size:.63rem;padding:1px 2px;line-height:1.35}.identity-status{text-align:left!important;font-size:.79rem;color:#cbd5e1}.identity-status:empty{display:none}</style></head><body><main><h1>TEAM BATTLE</h1><p><small>3 vs 3 · 最大8ターンの兵力バトル</small></p><section class="panel roster" aria-labelledby="lineupTitle" data-feature="eight-warlord-lineup" data-roster-count="66">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827"><title>TEAM BATTLE</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1,h2,p{text-align:center}h1{letter-spacing:3px}small{color:#cbd5e1}.teams,.stats{display:flex;gap:10px;align-items:center}.team{flex:1;padding:16px 8px;border-radius:18px;text-align:center;background:#16447e}.red{background:#842c40}.score{font-size:48px;font-weight:bold;margin:12px}.members{display:flex;gap:5px}.member{flex:1;background:#ffffff20;border-radius:8px;padding:8px 2px}.member b{display:block;font-size:26px;margin:5px}button{width:100%;border:0;border-radius:12px;padding:17px;font: bold 18px -apple-system,sans-serif;background:#f2c45c;color:#101827;margin:10px 0;cursor:pointer}button.secondary{background:#29364a;color:white;font-size:15px}.panel{background:#1c293b;padding:16px;border-radius:16px;margin-top:16px}.stats>div{flex:1;text-align:center}.stats b{display:block;font-size:28px;margin:8px}.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff18}#status{min-height:32px}#notice{font-size:12px;color:#cbd5e1}.roster h2,.roster p{text-align:left;margin:.3em 0}.pickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px}.pickgrid fieldset{border:1px solid #7890ad;margin:0;padding:8px;border-radius:10px;min-width:0}.pickgrid legend{font-weight:700;padding:0 5px}.slot{display:flex;align-items:center;gap:5px;padding:4px 0}.slot label{width:1.15em;text-align:center;font-weight:bold;flex:none}.slot select{width:100%;min-width:0;min-height:44px;background:#101827;color:#fff;border:1px solid #91a3b9;border-radius:7px;padding:4px;font:inherit;font-size:16px}.slot select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}.slot select[aria-invalid=true]{border-color:#ff938d}.member{min-width:0}.member-name{display:block;font-size:clamp(.59rem,2.2vw,.86rem);overflow-wrap:anywhere;line-height:1.45}.roster-copy{color:#cbd5e1;font-size:.87rem}.roster-copy a{color:#b7d8ff}#lineupMessage{color:#ffd38b;font-size:.88rem;min-height:1.2em}#play:disabled{opacity:.55;cursor:not-allowed}@media(max-width:360px){.pickgrid{gap:5px}.pickgrid fieldset{padding:4px}.roster{padding:10px}}.equip-panel>h2{margin:.1em 0 .2em}.equip-panel>.roster-copy{text-align:left}.equip-side{min-width:0}.equip-side h3{margin:.25em 0;color:#dce8f8;font-size:.95rem}.equip-card{min-width:0;border:1px solid #667b96;border-radius:8px;padding:8px;margin:6px 0}.equip-card summary{cursor:pointer;font-size:.86rem;font-weight:bold}.equip-note{display:block;font-size:.78rem;color:#cbd5e1;min-height:1.25em;margin:.4em 0}.equip-note a{color:#b7d8ff}.equip-card label{display:block;margin-top:5px;color:#cbd5e1;font-size:.78rem}.equip-card select{display:block;width:100%;min-width:0;min-height:41px;color:#fff;background:#101827;border:1px solid #91a3b9;border-radius:6px;padding:4px;font-family:inherit;font-size:16px}.equip-card summary:focus-visible,.equip-card select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}@media(max-width:390px){#equipment.pickgrid{grid-template-columns:1fr}}.battle-rules,.battle-footnote{color:#cbd5e1;font-size:.87rem}.battle-rules{line-height:1.55}.score{font-size:clamp(1.3rem,6vw,2.55rem);line-height:1.15;margin:8px 0 2px}.total-caption{display:block;margin-bottom:8px}.member .troops-number{font-size:clamp(.59rem,2.5vw,.98rem);font-variant-numeric:tabular-nums;margin:4px 0}.member .unit-label{font-size:.64rem}.member .troop-bar{display:block;width:90%;height:4px;margin:4px auto;border-radius:4px;background:#121d2c}.member .troop-bar::-webkit-progress-bar{background:#121d2c;border-radius:4px}.member .troop-bar::-webkit-progress-value{background:#f6cf7d;border-radius:4px}.member .troop-bar::-moz-progress-bar{background:#f6cf7d;border-radius:4px}.member-down .member-name{color:#ffb1a9}.troop-log summary{cursor:pointer;font-weight:bold}.turn-log{margin:.75em 0 0;padding:9px 10px;background:#111a2a;border-radius:9px}.turn-log h3{margin:0 0 5px;font-size:.9rem}.turn-log ul{margin:0;padding-left:1.2rem;font-size:.83rem}.turn-log li+li{margin-top:4px}.turn-log .defeat{color:#ffe2b2;font-weight:700}.history-pair{font-size:.9rem;font-variant-numeric:tabular-nums}.line{gap:7px;align-items:center;flex-wrap:wrap}.unit-label,.total-caption{color:#e6eef9}.equip-conflict{color:#ffd29a;text-align:left;font-size:.87rem}.equip-conflict:empty{display:none}.equip-card select[aria-invalid=true]{outline:2px solid #ff938d}.slot{align-items:flex-start}.slot>label{margin-top:12px}.slot-choice{flex:1;min-width:0}.identity{display:flex;flex-wrap:wrap;gap:3px;margin:4px 0 2px;min-width:0}.identity small{display:inline-block;padding:2px 4px;border-radius:4px;background:#263952;color:#e6eef9;font-size:.68rem;line-height:1.35;overflow-wrap:anywhere}.identity .identity-family{background:#344137;color:#eff7d7}.member .identity{display:grid;gap:2px;text-align:center;justify-items:center}.member .identity small{font-size:.63rem;padding:1px 2px;line-height:1.35}.identity-status{text-align:left!important;font-size:.79rem;color:#cbd5e1}.identity-status:empty{display:none}.team-bonus{font-size:.73rem;line-height:1.45;color:#ffe0a0;margin:3px 1px 5px;overflow-wrap:anywhere}.team-bonus:empty{display:none}.identity .faction-switched{background:#493863;color:#fff}.bonus-note{font-size:.82rem;color:#e6eef9;text-align:left!important}.team .team-bonus{margin-top:8px}</style></head><body><main><h1>TEAM BATTLE</h1><p><small>3 vs 3 · 最大8ターンの兵力バトル</small></p><section class="panel roster" aria-labelledby="lineupTitle" data-feature="eight-warlord-lineup" data-roster-count="66">
 <h2 id="lineupTitle">武将を選ぶ（66人）</h2>
 <p class="roster-copy">同じチーム内では同じ武将を選べません。別チームなら同じ武将を選べます。</p>
-<p id="affiliationStatus" class="identity-status" role="status">勢力・家紋を読み込み中…</p><div class="pickgrid" id="lineup" data-affiliations="faction-and-clan"></div>
+<p class="bonus-note">3人の勢力一致で全能力×1.07、家紋一致で×1.03。両方成立なら×1.1021。真田昌幸は仲間2人の勢力が一致すると、その勢力に合わせます（家紋はそのまま）。</p><p id="affiliationStatus" class="identity-status" role="status">勢力・家紋を読み込み中…</p><div class="pickgrid" id="lineup" data-affiliations="faction-and-clan" data-synergy="faction7-clan3-sanada"></div>
 <p class="roster-copy">武将名の参照元：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a></p>
 <p id="lineupMessage" aria-live="polite"></p>
 </section><section class="panel equip-panel" aria-labelledby="equipTitle" data-feature-tactics="fixed-plus-two">
@@ -10,7 +10,7 @@
 <p class="roster-copy">同じチームの装備戦法6枠では、同じ戦法を1回だけ使用できます。別チームと固有戦法は重複チェックの対象外です。</p><p id="equipmentMessage" class="equip-conflict" role="status"></p><div class="pickgrid" id="equipment" data-equipment-rule="no-team-duplicates"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
 </section>
-<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="tactics-status-heal-v1"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。戦法ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法・状態異常版の対戦だけを集計しています。以前の成績は上書きしません。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
+<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="tactics-status-heal-v1"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。戦法ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
 'use strict';
 const $ = id => document.getElementById(id);
 const key = 'team-battle-tactics-combat-v1';
@@ -133,10 +133,42 @@ function saveLineup(){
   try {localStorage.setItem(lineupKey,JSON.stringify(picked));} catch {}
 }
 let affiliationByName=new Map();
-const identityControls=[[],[]];
+const identityControls=[[],[]],bonusControls=[];
+
+function teamSynergy(names,lookup=affiliationByName){
+  if(!Array.isArray(names)||names.length!==3||new Set(names).size!==3)return null;
+  const entries=names.map(name=>lookup.get(name));
+  if(entries.some(e=>!e))return null;
+  const members=entries.map(({name,faction,clan,clanId})=>({name,faction,clan,clanId,switchedFrom:null}));
+  const sanada=members.findIndex(m=>m.name==='真田昌幸');
+  if(sanada>=0){
+    const [x,y]=members.filter((_,i)=>i!==sanada);
+    if(x.faction===y.faction&&members[sanada].faction!==x.faction){
+      members[sanada].switchedFrom=members[sanada].faction;
+      members[sanada].faction=x.faction;
+    }
+  }
+  const factionMatch=members.every(m=>m.faction===members[0].faction);
+  const clanMatch=members.every(m=>m.clanId===members[0].clanId);
+  const multiplier=(factionMatch?1.07:1)*(clanMatch?1.03:1);
+  return {members,factionMatch,clanMatch,multiplier};
+}
+function adjustedStats(base,team){
+  const factor=team.multiplier;
+  return Object.fromEntries(['bravery','intelligence','speed','leadership'].map(k=>[k,base[k]*factor]));
+}
+function describeSynergy(team){
+  if(!team)return '';
+  const terms=[];
+  if(team.factionMatch)terms.push('勢力＋7％');
+  if(team.clanMatch)terms.push('家紋＋3％');
+  return terms.length?terms.join('・')+'（×'+Number(team.multiplier.toFixed(4))+'）':'連携補正なし';
+}
+
 const selectors=slots.map((names,t)=>{
   const group=document.createElement('fieldset'), legend=document.createElement('legend');
   legend.textContent='チーム '+names;group.append(legend);
+  const bonus=document.createElement('div');bonus.className='team-bonus';bonusControls[t]=bonus;group.append(bonus);
   const inputs=Array.from(names,(slot,i)=>{
     const row=document.createElement('div');row.className='slot';
     const label=document.createElement('label'), select=document.createElement('select');
@@ -267,17 +299,18 @@ function tacticsSnapshot(t){return equips[t].map(x=>({unique:uniqueTactics[x.nam
 function getLineup(){return selectors.map(team=>team.map(x=>x.value));}
 function syncLineup(teams){
   for(const [t,group] of selectors.entries()){
-    const team=teams[t];
+    const team=teams[t],bonus=teamSynergy(team);
+    bonusControls[t].textContent=describeSynergy(bonus);
     for(const [i,select] of group.entries()){
       const others=team.filter((_,j)=>i!==j);
-      renderIdentity(identityControls[t][i],select.value);
+      renderIdentity(identityControls[t][i],select.value,bonus?.members[i]);
       for(const option of select.options)option.disabled=option.value!==select.value && others.includes(option.value);
       select.setAttribute('aria-invalid',String(!roster.includes(select.value)||others.includes(select.value)));
     }
   }
   const valid=teams.every(validTeam);
   $('lineupMessage').textContent=valid?'':'各チームに異なる武将を3人選んでください。';
-  $('play').disabled=!valid||!statByName||!equipmentIsValid();
+  $('play').disabled=!valid||!statByName||!teams.every(team=>teamSynergy(team))||!equipmentIsValid();
   return valid;
 }
 function onLineupChange(){
@@ -482,10 +515,12 @@ async function loadWarlordStats(){
   }
 }
 
-function renderIdentity(node,name){
-  const entry=affiliationByName.get(name);
+function renderIdentity(node,name,effective){
+  const entry=effective??affiliationByName.get(name);
   if(!entry){node.replaceChildren();return;}
-  const faction=document.createElement('small');faction.textContent='勢力：'+entry.faction;
+  const faction=document.createElement('small');
+  faction.textContent='勢力：'+(entry.switchedFrom?entry.switchedFrom+'→'+entry.faction:entry.faction);
+  if(entry.switchedFrom){faction.className='faction-switched';faction.title='真田昌幸の特性で勢力が切り替わりました';}
   const family=document.createElement('small');family.className='identity-family';family.textContent='家紋：'+entry.clan;
   node.replaceChildren(faction,family);
 }
@@ -498,19 +533,19 @@ async function loadAffiliations(){
     if(data.schemaVersion!==1||!Array.isArray(data.warlords))throw Error('affiliations schema');
     const map=new Map();
     for(const row of data.warlords){
-      if(typeof row.name!=='string'||typeof row.faction!=='string'||!row.faction||typeof row.clan!=='string'||!row.clan||map.has(row.name))throw Error('invalid affiliation');
+      if(typeof row.name!=='string'||typeof row.faction!=='string'||!row.faction||typeof row.clanId!=='string'||!row.clanId||typeof row.clan!=='string'||!row.clan||map.has(row.name))throw Error('invalid affiliation');
       map.set(row.name,row);
     }
     if(!roster.every(n=>map.has(n)))throw Error('missing affiliation');
     affiliationByName=map;message.textContent='';
     syncLineup(getLineup());render();
   }catch(err){
-    message.textContent='勢力・家紋データを表示できません。対戦はそのまま使えます。';
+    message.textContent='勢力・家紋データを取得できないため対戦を開始できません。再読み込みしてください。';
     console.error(err);
   }
 }
 
-function members(id,labels,vals,names){
+function members(id,labels,vals,names,bonus){
   const cards=Array.from(labels,(slot,i)=>{
     const value=vals[i], card=document.createElement('div');
     card.className='member'+(value===0?' member-down':'');
@@ -519,7 +554,7 @@ function members(id,labels,vals,names){
     const score=document.createElement('b');score.className='troops-number';score.textContent=fmt(value);
     const bar=document.createElement('progress');bar.className='troop-bar';bar.max=MAX_TROOPS;bar.value=value;
     bar.setAttribute('aria-label',slot+' '+names[i]+' の残り兵力');
-    const identity=document.createElement('div');identity.className='identity';renderIdentity(identity,names[i]);
+    const identity=document.createElement('div');identity.className='identity';renderIdentity(identity,names[i],bonus?.members[i]);
     card.append(label,name,score,bar,identity);return card;
   });
   $(id).replaceChildren(...cards);
@@ -549,8 +584,10 @@ function render(){
   const hp=r?.troops??Array(6).fill(MAX_TROOPS);
   const totalHp=arr=>fmt(arr.reduce((a,b)=>a+b,0));
   const a=hp.slice(0,3),b=hp.slice(3);
-  members('a','abc',a,r?.aNames??picked[0]);
-  members('b','ABC',b,r?.bNames??picked[1]);
+  const bonuses=r?(r.bonuses??[]):picked.map(team=>teamSynergy(team));
+  members('a','abc',a,r?.aNames??picked[0],bonuses[0]);
+  members('b','ABC',b,r?.bNames??picked[1],bonuses[1]);
+  $('resultBonusA').textContent=describeSynergy(bonuses[0]);$('resultBonusB').textContent=describeSynergy(bonuses[1]);
   $('x').textContent=totalHp(a);$('y').textContent=totalHp(b);
   $('status').textContent=r ? (r.outcome==='d'?'8ターン終了：引き分け':'🏆 第'+r.turns.length+'ターン：'+resultText(r)+'（大将撃破）') : '対戦スタート';
   $('total').textContent=total+' 戦';
@@ -568,14 +605,16 @@ function render(){
 $('play').onclick=()=>{
   const teams=getLineup();
   if(!syncLineup(teams)||!statByName)return;
+  const bonuses=teams.map(team=>teamSynergy(team));
+  if(bonuses.some(b=>!b))return;
   picked=teams;saveLineup();syncTactics();
   if(!equipmentIsValid())return;
   saveTactics();
   const snapshots=[tacticsSnapshot(0),tacticsSnapshot(1)];
   const selected=snapshots.flat();
-  const result=simulateBattle(teams.flat().map((name,i)=>({name,...statByName.get(name),skills:[selected[i].unique,...selected[i].gear]})));
+  const result=simulateBattle(teams.flat().map((name,i)=>({name,...adjustedStats(statByName.get(name),bonuses[Math.floor(i/3)]),skills:[selected[i].unique,...selected[i].gear]})));
   s[result.outcome]++;
-  s.h.unshift({...result,aNames:teams[0],bNames:teams[1],aTactics:tacticsSnapshot(0),bTactics:tacticsSnapshot(1)});s.h=s.h.slice(0,10);save();render();
+  s.h.unshift({...result,bonuses,aNames:teams[0],bNames:teams[1],aTactics:tacticsSnapshot(0),bTactics:tacticsSnapshot(1)});s.h=s.h.slice(0,10);save();render();
 };
 $('reset').onclick=()=>{
   if(confirm('兵力制の対戦成績を消去しますか？')){s=fresh();save();render();}
