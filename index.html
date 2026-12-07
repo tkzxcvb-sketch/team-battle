@@ -1,1 +1,109 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827"><title>TEAM BATTLE</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1,h2,p{text-align:center}h1{letter-spacing:3px}small{color:#cbd5e1}.teams,.stats{display:flex;gap:10px;align-items:center}.team{flex:1;padding:16px 8px;border-radius:18px;text-align:center;background:#16447e}.red{background:#842c40}.score{font-size:48px;font-weight:bold;margin:12px}.members{display:flex;gap:5px}.member{flex:1;background:#ffffff20;border-radius:8px;padding:8px 2px}.member b{display:block;font-size:26px;margin:5px}button{width:100%;border:0;border-radius:12px;padding:17px;font: bold 18px -apple-system,sans-serif;background:#f2c45c;color:#101827;margin:10px 0;cursor:pointer}button.secondary{background:#29364a;color:white;font-size:15px}.panel{background:#1c293b;padding:16px;border-radius:16px;margin-top:16px}.stats>div{flex:1;text-align:center}.stats b{display:block;font-size:28px;margin:8px}.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff18}#status{min-height:32px}#notice{font-size:12px;color:#cbd5e1}</style></head><body><main><h1>TEAM BATTLE</h1><p><small>3 vs 3 ランダムバトル</small></p><div class="teams"><div class="team">チーム abc<div class="score" id="x">–</div><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><button id="play">⚔ 対戦する</button><div class="panel"><h2>累計対戦成績</h2><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">成績はこの端末のブラウザに保存されます。</p></main><script>const $=id=>document.getElementById(id);const key='team-battle-v1';const fresh=()=>({w:0,d:0,l:0,h:[]});let s=fresh();try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.h)&&['w','d','l'].every(k=>Number.isSafeInteger(saved[k])&&saved[k]>=0))s=saved}catch(e){}function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch(e){$('notice').textContent='保存できませんでした。この画面内でのみ成績を保持します。'}}function members(id,names,vals){$(id).innerHTML=names.split('').map((n,i)=>`<div class="member">${n}<b>${vals?vals[i]:'?'}</b><small>${i+1}/${i+2}</small></div>`).join('')}function render(){const t=s.w+s.d+s.l,r=s.h[0];members('a','abc',r?.a);members('b','ABC',r?.b);$('x').textContent=r?.x??'–';$('y').textContent=r?.y??'–';$('status').textContent=r?(r.x>r.y?'🏆 abc の勝利！':r.x<r.y?'🏆 ABC の勝利！':'引き分け！'):'対戦スタート';$('total').textContent=t+' 戦';$('stats').innerHTML=[['abc 勝利',s.w],['引き分け',s.d],['ABC 勝利',s.l]].map(([n,v])=>`<div><small>${n}</small><b>${v}</b><small>${t?(v/t*100).toFixed(1):'0.0'}%</small></div>`).join('');$('history').innerHTML=s.h.map((r,i)=>`<div class="line"><small>第${t-i}戦</small><b>${r.x} : ${r.y}</b><span>${r.x>r.y?'abc 勝利':r.x<r.y?'ABC 勝利':'引き分け'}</span></div>`).join('')||'まだ対戦していません'}$('play').onclick=()=>{const roll=()=>[1,2,3].map(n=>n+(Math.random()<.5?0:1));const a=roll(),b=roll(),x=a.reduce((p,c)=>p+c,0),y=b.reduce((p,c)=>p+c,0);s[x>y?'w':x<y?'l':'d']++;s.h.unshift({a,b,x,y});s.h=s.h.slice(0,10);save();render()};$('reset').onclick=()=>{if(confirm('すべての対戦成績を消去しますか？')){s=fresh();save();render()}};render();</script></body></html>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827"><title>TEAM BATTLE</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1,h2,p{text-align:center}h1{letter-spacing:3px}small{color:#cbd5e1}.teams,.stats{display:flex;gap:10px;align-items:center}.team{flex:1;padding:16px 8px;border-radius:18px;text-align:center;background:#16447e}.red{background:#842c40}.score{font-size:48px;font-weight:bold;margin:12px}.members{display:flex;gap:5px}.member{flex:1;background:#ffffff20;border-radius:8px;padding:8px 2px}.member b{display:block;font-size:26px;margin:5px}button{width:100%;border:0;border-radius:12px;padding:17px;font: bold 18px -apple-system,sans-serif;background:#f2c45c;color:#101827;margin:10px 0;cursor:pointer}button.secondary{background:#29364a;color:white;font-size:15px}.panel{background:#1c293b;padding:16px;border-radius:16px;margin-top:16px}.stats>div{flex:1;text-align:center}.stats b{display:block;font-size:28px;margin:8px}.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff18}#status{min-height:32px}#notice{font-size:12px;color:#cbd5e1}.roster h2,.roster p{text-align:left;margin:.3em 0}.pickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px}.pickgrid fieldset{border:1px solid #7890ad;margin:0;padding:8px;border-radius:10px;min-width:0}.pickgrid legend{font-weight:700;padding:0 5px}.slot{display:flex;align-items:center;gap:5px;padding:4px 0}.slot label{width:1.15em;text-align:center;font-weight:bold;flex:none}.slot select{width:100%;min-width:0;min-height:44px;background:#101827;color:#fff;border:1px solid #91a3b9;border-radius:7px;padding:4px;font:inherit;font-size:16px}.slot select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}.slot select[aria-invalid=true]{border-color:#ff938d}.member{min-width:0}.member-name{display:block;font-size:clamp(.59rem,2.2vw,.86rem);overflow-wrap:anywhere;line-height:1.45}.roster-copy{color:#cbd5e1;font-size:.87rem}#lineupMessage{color:#ffd38b;font-size:.88rem;min-height:1.2em}#play:disabled{opacity:.55;cursor:not-allowed}@media(max-width:360px){.pickgrid{gap:5px}.pickgrid fieldset{padding:4px}.roster{padding:10px}}</style></head><body><main><h1>TEAM BATTLE</h1><p><small>3 vs 3 ランダムバトル · 武将編成</small></p><section class="panel roster" aria-labelledby="lineupTitle" data-feature="eight-warlord-lineup">
+<h2 id="lineupTitle">武将を選ぶ</h2>
+<p class="roster-copy">同じチーム内では同じ武将を選べません。別チームなら同じ武将を選べます。</p>
+<div class="pickgrid" id="lineup"></div>
+<p id="lineupMessage" aria-live="polite"></p>
+</section><div class="teams" aria-label="直近の対戦結果"><div class="team">チーム abc<div class="score" id="x">–</div><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><button id="play">⚔ 対戦する</button><div class="panel"><h2>累計対戦成績</h2><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成と成績はこの端末のブラウザに保存されます。</p></main><script>
+'use strict';
+const $ = id => document.getElementById(id);
+const key = 'team-battle-v1';
+const lineupKey = 'team-battle-lineup-v1';
+const roster = ['上杉謙信','柿崎景家','宇佐美定満','長野業正','武田信玄','馬場信春','山本勘助','真田昌幸'];
+const slots = ['abc','ABC'];
+const fresh = () => ({w:0,d:0,l:0,h:[]});
+const validTeam = team => Array.isArray(team) && team.length===3 && team.every(n=>roster.includes(n)) && new Set(team).size===3;
+let s=fresh(), picked=[roster.slice(0,3),roster.slice(4,7)];
+try {
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved && Array.isArray(saved.h) && ['w','d','l'].every(k=>Number.isSafeInteger(saved[k]) && saved[k]>=0))s=saved;
+  const savedTeams=JSON.parse(localStorage.getItem(lineupKey));
+  if(Array.isArray(savedTeams)&&savedTeams.length===2&&savedTeams.every(validTeam))picked=savedTeams;
+} catch {}
+function save(){
+  try {localStorage.setItem(key,JSON.stringify(s));}
+  catch {$('notice').textContent='保存できませんでした。この画面内でのみ成績を保持します。';}
+}
+function saveLineup(){
+  try {localStorage.setItem(lineupKey,JSON.stringify(picked));} catch {}
+}
+const selectors=slots.map((names,t)=>{
+  const group=document.createElement('fieldset'), legend=document.createElement('legend');
+  legend.textContent='チーム '+names;group.append(legend);
+  const inputs=Array.from(names,(slot,i)=>{
+    const row=document.createElement('div');row.className='slot';
+    const label=document.createElement('label'), select=document.createElement('select');
+    select.id='slot-'+slot;label.htmlFor=select.id;label.textContent=slot;
+    select.setAttribute('aria-label','チーム '+names+'、'+slot+' の武将');
+    for(const name of roster)select.add(new Option(name,name));
+    select.value=picked[t][i];select.addEventListener('change',onLineupChange);
+    row.append(label,select);group.append(row);
+    return select;
+  });
+  $('lineup').append(group);return inputs;
+});
+function getLineup(){return selectors.map(team=>team.map(x=>x.value));}
+function syncLineup(teams){
+  for(const [t,group] of selectors.entries()){
+    const team=teams[t];
+    for(const [i,select] of group.entries()){
+      const others=team.filter((_,j)=>i!==j);
+      for(const option of select.options)option.disabled=option.value!==select.value && others.includes(option.value);
+      select.setAttribute('aria-invalid',String(!roster.includes(select.value)||others.includes(select.value)));
+    }
+  }
+  const valid=teams.every(validTeam);
+  $('lineupMessage').textContent=valid?'':'各チームに異なる武将を3人選んでください。';
+  $('play').disabled=!valid;
+  return valid;
+}
+function onLineupChange(){
+  const teams=getLineup();
+  if(syncLineup(teams)){
+    picked=teams;saveLineup();
+    if(!s.h.length)render();
+  }
+}
+function members(id,labels,vals,names){
+  const cards=Array.from(labels,(slot,i)=>{
+    const card=document.createElement('div');card.className='member';
+    const label=document.createElement('small');label.textContent=slot;
+    const name=document.createElement('span');name.className='member-name';name.textContent=names?.[i]??'';
+    const score=document.createElement('b');score.textContent=vals?.[i]??'?';
+    const range=document.createElement('small');range.textContent=(i+1)+' / '+(i+2);
+    card.append(label,name,score,range);return card;
+  });
+  $(id).replaceChildren(...cards);
+}
+function resultText(r){return r.x>r.y?'abc 勝利':r.x<r.y?'ABC 勝利':'引き分け';}
+function render(){
+  const total=s.w+s.d+s.l,r=s.h[0];
+  members('a','abc',r?.a,r? r.aNames:picked[0]);
+  members('b','ABC',r?.b,r? r.bNames:picked[1]);
+  $('x').textContent=r?.x??'–';$('y').textContent=r?.y??'–';
+  $('status').textContent=r ? (r.x>r.y?'🏆 abc の勝利！':r.x<r.y?'🏆 ABC の勝利！':'引き分け！') : '対戦スタート';
+  $('total').textContent=total+' 戦';
+  $('stats').innerHTML=[['abc 勝利',s.w],['引き分け',s.d],['ABC 勝利',s.l]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b><small>'+(total?(v/total*100).toFixed(1):'0.0')+'%</small></div>').join('');
+  $('history').replaceChildren(...s.h.map((record,i)=>{
+    const line=document.createElement('div');line.className='line';
+    const n=document.createElement('small');n.textContent='第'+(total-i)+'戦';
+    const score=document.createElement('b');score.textContent=record.x+' : '+record.y;
+    const verdict=document.createElement('span');verdict.textContent=resultText(record);
+    line.append(n,score,verdict);return line;
+  }));
+  if(!s.h.length)$('history').textContent='まだ対戦していません';
+}
+$('play').onclick=()=>{
+  const teams=getLineup();
+  if(!syncLineup(teams))return;
+  picked=teams;saveLineup();
+  const roll=()=>[1,2,3].map(n=>n+(Math.random()<.5?0:1));
+  const a=roll(),b=roll(),x=a.reduce((p,c)=>p+c,0),y=b.reduce((p,c)=>p+c,0);
+  s[x>y?'w':x<y?'l':'d']++;
+  s.h.unshift({a,b,x,y,aNames:teams[0],bNames:teams[1]});s.h=s.h.slice(0,10);save();render();
+};
+$('reset').onclick=()=>{
+  if(confirm('すべての対戦成績を消去しますか？')){s=fresh();save();render();}
+};
+syncLineup(picked);render();
+</script></body></html>
+
