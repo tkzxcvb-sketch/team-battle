@@ -10,7 +10,7 @@
 <p class="roster-copy">同じチームの装備戦法6枠では、同じ戦法を1回だけ使用できます。別チームと固有戦法は重複チェックの対象外です。</p><p id="equipmentMessage" class="equip-conflict" role="status"></p><div class="pickgrid" id="equipment" data-equipment-rule="no-team-duplicates"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
 </section>
-<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="tactics-status-heal-v1"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。戦法ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
+<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="tactics-flank-combo-v1"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。戦法ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。三方挟撃は行動順に速度低下を反映し、乱世の華の計略部分は速度差を仮補正します。前後挟撃の連撃は通常攻撃のたびに突撃を判定します。混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
 'use strict';
 const $ = id => document.getElementById(id);
 const key = 'team-battle-tactics-combat-v1';
@@ -187,6 +187,9 @@ const selectors=slots.map((names,t)=>{
 
 
 const liveSkills = Object.freeze({
+  '三方挟撃':{phase:'active',rate:.40},
+  '前後挟撃':{phase:'active',rate:.35},
+  '乱世の華':{phase:'pursuit',rate:.40},
   '攻其不備':{phase:'active',rate:.40},
   '回天転運':{phase:'active',rate:.40},
   '千軍辟易':{phase:'active',rate:.35},
@@ -199,7 +202,7 @@ const liveSkills = Object.freeze({
   '沈魚落雁':{phase:'react',rate:.36},
   '戦意消沈':{phase:'command',rate:1}
 });
-const STATUS_LABEL={silence:'無策',stun:'威圧',seal:'封撃',taunt:'挑発',lure:'牽制',confusion:'混乱',fatigue:'疲弊',guardDown:'統率低下',damageDown:'与ダメージ低下'};
+const STATUS_LABEL={silence:'無策',stun:'威圧',seal:'封撃',taunt:'挑発',lure:'牽制',confusion:'混乱',fatigue:'疲弊',guardDown:'統率低下',speedDown:'速度低下',damageDown:'与ダメージ低下'};
 const supportedSkill=name=>Object.hasOwn(liveSkills,name);
 
 const tacticsKey='team-battle-tactics-v1';
@@ -337,7 +340,7 @@ function rollDamage(bravery,leadership,troops,roll){
 function simulateBattle(fighters,rng=Math.random){
   const troops=Array(6).fill(MAX_TROOPS), turns=[];
   const status=Array.from({length:6},()=>new Map()), rests=Array(6).fill(null), acted=new Set();
-  const commands=new Map();
+  const commands=new Map(), delayedFlanks=Array(6).fill(0), comboExpiry=Array(6).fill(0);
   const buckets=fighters.map(f=>{
     const b={active:[],pursuit:[],react:[],command:[]};
     for(const n of new Set(f.skills??[]))if(supportedSkill(n))b[liveSkills[n].phase].push(n);
@@ -350,7 +353,7 @@ function simulateBattle(fighters,rng=Math.random){
   const who=i=>'abcABC'[i]+' '+(fighters[i].name??'');
   const note=(message,important=false)=>events.push({message,important});
   const attr=(i,k)=>{
-    const down=k==='leadership'?status[i].get('guardDown')?.amount??0:0;
+    const down=k==='leadership'?status[i].get('guardDown')?.amount??0:k==='speed'?status[i].get('speedDown')?.amount??0:0;
     const up=(k==='bravery'||k==='intelligence')?(fighters[i].boosts?.[k]??0):0;
     return Math.max(1,fighters[i][k]+up-down);
   };
@@ -402,6 +405,14 @@ function simulateBattle(fighters,rng=Math.random){
     note(who(i)+' の「'+name+'」発動',true);
     let j;
     switch(name){
+      case '三方挟撃':
+        for(j of enemy(i))apply(i,j,'speedDown',1,{amount:60});
+        delayedFlanks[i]=turn+1;
+        note(who(i)+' の次の行動開始時に追撃を予約');
+        break;
+      case '前後挟撃':
+        grantCombo(i,i);grantCombo(i,pick(allies(i).filter(j=>j!==i)));
+        break;
       case '攻其不備':
         deal(i,target(i,'skill','leadership'),'physical',1.68,name);
         if(!done)deal(i,target(i,'skill','intelligence'),'strategy',1.68,name);
@@ -442,23 +453,71 @@ function simulateBattle(fighters,rng=Math.random){
       }
     }
   }
+
+  function grantCombo(i,j){
+    if(j==null||!alive(j))return;
+    const expires=turn+(i!==j&&acted.has(j)?1:0);
+    comboExpiry[j]=Math.max(comboExpiry[j],expires);
+    note(who(j)+' に連撃（通常攻撃2回・1ターン）');
+  }
+  function resolveDelayed(i){
+    if(delayedFlanks[i]!==turn)return;
+    delayedFlanks[i]=0;
+    note(who(i)+' の「三方挟撃」追撃',true);
+    for(const j of allies(i).filter(j=>j!==i)){
+      if(done)break;
+      const tactic=attr(j,'intelligence')>attr(j,'bravery')?'strategy':'physical';
+      deal(j,target(j,'skill'),tactic,1.74,'三方挟撃');
+    }
+  }
+  function strikeNormal(i){
+    const j=target(i,'normal');
+    if(!deal(i,j,'normal',1,'通常攻撃')||done)return;
+    if(alive(j))for(const n of buckets[j].react){
+      if(rng()<liveSkills[n].rate){
+        note(who(j)+' の「'+n+'」反応',true);
+        apply(j,i,pick(['confusion','silence','fatigue']),1,{chance:1});
+      }
+    }
+    for(const n of buckets[i].pursuit){
+      if(!alive(j)||done)break;
+      if(rng()>=liveSkills[n].rate)continue;
+      note(who(i)+' の「'+n+'」発動',true);
+      if(n==='一触即発'){
+        const k=status[i].has('lure')||status[i].has('confusion')?target(i,'skill'):j;
+        if(k!=null){apply(i,k,'silence',1);apply(i,k,'guardDown',1,{amount:140});}
+      }
+      if(n==='乱世の華'){
+        deal(i,j,'physical',1.58,n);
+        // Approximate additional contribution of the speed difference, isolated to this skill.
+        const speedFactor=Math.max(.75,Math.min(1.25,1+(attr(i,'speed')-attr(j,'speed'))/500));
+        if(alive(j)&&!done)deal(i,j,'strategy',1.58*speedFactor,n);
+      }
+    }
+  }
+
   // Do not mutate caller-owned stats; temporary boosts belong only to this battle.
   fighters=fighters.map(f=>({...f,boosts:{}}));
   for(turn=1;turn<=TURN_LIMIT;turn++){
     events=[];acted.clear();
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
-    const order=ids.filter(alive).map(i=>({i,tie:rng()}))
-      .sort((a,b)=>fighters[b.i].speed-fighters[a.i].speed||a.tie-b.tie||a.i-b.i).map(x=>x.i);
-    for(const i of order){
+    const order=ids.filter(alive).map(i=>({i,tie:rng()}));
+    const faster=(a,b)=>attr(b.i,'speed')-attr(a.i,'speed')||a.tie-b.tie||a.i-b.i;
+    order.sort(faster);
+    for(const {i} of order){
       if(!buckets[i].command.includes('戦意消沈')||!(turn===1||turn===3))continue;
       const j=pick(enemy(i).filter(k=>turn===1||k!==commands.get(i)));
       if(j==null)continue;
       if(turn===1)commands.set(i,j);
       note(who(i)+' の「戦意消沈」発動',true);apply(i,j,'fatigue',2,{chance:.50});
     }
-    for(const i of order){
+    while(order.length){
+      order.sort(faster);
+      const {i}=order.shift();
       if(!alive(i))continue;
       acted.add(i);
+      resolveDelayed(i);
+      if(done)break;
       const rest=rests[i];
       if(rest&&rest.due<=turn){rests[i]=null;recover(rest.source,i,.76,'休養');}
       if(status[i].has('stun')){note(who(i)+' は威圧で行動できない');continue;}
@@ -469,22 +528,12 @@ function simulateBattle(fighters,rng=Math.random){
       }
       if(done)break;
       if(status[i].has('seal')){note(who(i)+' は封撃で通常攻撃できない');continue;}
-      const j=target(i,'normal');
-      if(!deal(i,j,'normal',1,'通常攻撃'))continue;
+      const swings=comboExpiry[i]>=turn?2:1;
+      for(let hit=0;hit<swings&&!done;hit++){
+        if(status[i].has('seal'))break;
+        strikeNormal(i);
+      }
       if(done)break;
-      if(alive(j))for(const n of buckets[j].react){
-        if(rng()<liveSkills[n].rate){
-          note(who(j)+' の「'+n+'」反応',true);
-          apply(j,i,pick(['confusion','silence','fatigue']),1,{chance:1});
-        }
-      }
-      if(alive(j))for(const n of buckets[i].pursuit){
-        if(n==='一触即発'&&rng()<liveSkills[n].rate){
-          note(who(i)+' の「'+n+'」発動',true);
-          const k=status[i].has('lure')||status[i].has('confusion')?target(i,'skill'):j;
-          if(k!=null){apply(i,k,'silence',1);apply(i,k,'guardDown',1,{amount:140});}
-        }
-      }
     }
     turns.push(events);
     if(done)break;
