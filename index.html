@@ -1,10 +1,16 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827"><title>TEAM BATTLE</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1,h2,p{text-align:center}h1{letter-spacing:3px}small{color:#cbd5e1}.teams,.stats{display:flex;gap:10px;align-items:center}.team{flex:1;padding:16px 8px;border-radius:18px;text-align:center;background:#16447e}.red{background:#842c40}.score{font-size:48px;font-weight:bold;margin:12px}.members{display:flex;gap:5px}.member{flex:1;background:#ffffff20;border-radius:8px;padding:8px 2px}.member b{display:block;font-size:26px;margin:5px}button{width:100%;border:0;border-radius:12px;padding:17px;font: bold 18px -apple-system,sans-serif;background:#f2c45c;color:#101827;margin:10px 0;cursor:pointer}button.secondary{background:#29364a;color:white;font-size:15px}.panel{background:#1c293b;padding:16px;border-radius:16px;margin-top:16px}.stats>div{flex:1;text-align:center}.stats b{display:block;font-size:28px;margin:8px}.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff18}#status{min-height:32px}#notice{font-size:12px;color:#cbd5e1}.roster h2,.roster p{text-align:left;margin:.3em 0}.pickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px}.pickgrid fieldset{border:1px solid #7890ad;margin:0;padding:8px;border-radius:10px;min-width:0}.pickgrid legend{font-weight:700;padding:0 5px}.slot{display:flex;align-items:center;gap:5px;padding:4px 0}.slot label{width:1.15em;text-align:center;font-weight:bold;flex:none}.slot select{width:100%;min-width:0;min-height:44px;background:#101827;color:#fff;border:1px solid #91a3b9;border-radius:7px;padding:4px;font:inherit;font-size:16px}.slot select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}.slot select[aria-invalid=true]{border-color:#ff938d}.member{min-width:0}.member-name{display:block;font-size:clamp(.59rem,2.2vw,.86rem);overflow-wrap:anywhere;line-height:1.45}.roster-copy{color:#cbd5e1;font-size:.87rem}.roster-copy a{color:#b7d8ff}#lineupMessage{color:#ffd38b;font-size:.88rem;min-height:1.2em}#play:disabled{opacity:.55;cursor:not-allowed}@media(max-width:360px){.pickgrid{gap:5px}.pickgrid fieldset{padding:4px}.roster{padding:10px}}</style></head><body><main><h1>TEAM BATTLE</h1><p><small>3 vs 3 ランダムバトル · 武将編成</small></p><section class="panel roster" aria-labelledby="lineupTitle" data-feature="eight-warlord-lineup" data-roster-count="66">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101827"><title>TEAM BATTLE</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:540px;margin:auto;padding:24px 16px}h1,h2,p{text-align:center}h1{letter-spacing:3px}small{color:#cbd5e1}.teams,.stats{display:flex;gap:10px;align-items:center}.team{flex:1;padding:16px 8px;border-radius:18px;text-align:center;background:#16447e}.red{background:#842c40}.score{font-size:48px;font-weight:bold;margin:12px}.members{display:flex;gap:5px}.member{flex:1;background:#ffffff20;border-radius:8px;padding:8px 2px}.member b{display:block;font-size:26px;margin:5px}button{width:100%;border:0;border-radius:12px;padding:17px;font: bold 18px -apple-system,sans-serif;background:#f2c45c;color:#101827;margin:10px 0;cursor:pointer}button.secondary{background:#29364a;color:white;font-size:15px}.panel{background:#1c293b;padding:16px;border-radius:16px;margin-top:16px}.stats>div{flex:1;text-align:center}.stats b{display:block;font-size:28px;margin:8px}.line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff18}#status{min-height:32px}#notice{font-size:12px;color:#cbd5e1}.roster h2,.roster p{text-align:left;margin:.3em 0}.pickgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 4px}.pickgrid fieldset{border:1px solid #7890ad;margin:0;padding:8px;border-radius:10px;min-width:0}.pickgrid legend{font-weight:700;padding:0 5px}.slot{display:flex;align-items:center;gap:5px;padding:4px 0}.slot label{width:1.15em;text-align:center;font-weight:bold;flex:none}.slot select{width:100%;min-width:0;min-height:44px;background:#101827;color:#fff;border:1px solid #91a3b9;border-radius:7px;padding:4px;font:inherit;font-size:16px}.slot select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}.slot select[aria-invalid=true]{border-color:#ff938d}.member{min-width:0}.member-name{display:block;font-size:clamp(.59rem,2.2vw,.86rem);overflow-wrap:anywhere;line-height:1.45}.roster-copy{color:#cbd5e1;font-size:.87rem}.roster-copy a{color:#b7d8ff}#lineupMessage{color:#ffd38b;font-size:.88rem;min-height:1.2em}#play:disabled{opacity:.55;cursor:not-allowed}@media(max-width:360px){.pickgrid{gap:5px}.pickgrid fieldset{padding:4px}.roster{padding:10px}}.equip-panel>h2{margin:.1em 0 .2em}.equip-panel>.roster-copy{text-align:left}.equip-side{min-width:0}.equip-side h3{margin:.25em 0;color:#dce8f8;font-size:.95rem}.equip-card{min-width:0;border:1px solid #667b96;border-radius:8px;padding:8px;margin:6px 0}.equip-card summary{cursor:pointer;font-size:.86rem;font-weight:bold}.equip-note{display:block;font-size:.78rem;color:#cbd5e1;min-height:1.25em;margin:.4em 0}.equip-note a{color:#b7d8ff}.equip-card label{display:block;margin-top:5px;color:#cbd5e1;font-size:.78rem}.equip-card select{display:block;width:100%;min-width:0;min-height:41px;color:#fff;background:#101827;border:1px solid #91a3b9;border-radius:6px;padding:4px;font-family:inherit;font-size:16px}.equip-card summary:focus-visible,.equip-card select:focus-visible{outline:2px solid #f2c45c;outline-offset:2px}@media(max-width:390px){#equipment.pickgrid{grid-template-columns:1fr}}</style></head><body><main><h1>TEAM BATTLE</h1><p><small>3 vs 3 ランダムバトル · 武将編成</small></p><section class="panel roster" aria-labelledby="lineupTitle" data-feature="eight-warlord-lineup" data-roster-count="66">
 <h2 id="lineupTitle">武将を選ぶ（66人）</h2>
 <p class="roster-copy">同じチーム内では同じ武将を選べません。別チームなら同じ武将を選べます。</p>
 <div class="pickgrid" id="lineup"></div>
 <p class="roster-copy">武将名の参照元：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a></p>
 <p id="lineupMessage" aria-live="polite"></p>
-</section><div class="teams" aria-label="直近の対戦結果"><div class="team">チーム abc<div class="score" id="x">–</div><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><button id="play">⚔ 対戦する</button><div class="panel"><h2>累計対戦成績</h2><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成と成績はこの端末のブラウザに保存されます。</p></main><script>
+</section><section class="panel equip-panel" aria-labelledby="equipTitle" data-feature-tactics="fixed-plus-two">
+<h2 id="equipTitle">武将の戦法を装備</h2>
+<p class="roster-copy">武将ごとの固有戦法は固定。装備戦法は134種から1人につき2枠選べます。空欄でも対戦できます。現段階では戦法は勝敗に影響しません。</p>
+<div class="pickgrid" id="equipment"></div>
+<p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
+</section>
+<div class="teams" aria-label="直近の対戦結果"><div class="team">チーム abc<div class="score" id="x">–</div><div class="members" id="a"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><div class="members" id="b"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><button id="play">⚔ 対戦する</button><div class="panel"><h2>累計対戦成績</h2><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
 'use strict';
 const $ = id => document.getElementById(id);
 const key = 'team-battle-v1';
@@ -20,6 +26,93 @@ const roster = [
   "榊原康政", "毛利元就", "毛利隆元", "相馬盛胤", "石川数正", "福島正則", "立花誾千代", "立花道雪",
   "竹中半兵衛", "織田信長", "豊臣秀吉", "酒井忠次", "鈴木佐大夫", "長宗我部元親", "飯富虎昌", "高橋紹運",
   "黒田官兵衛", "龍造寺隆信"
+];
+const uniqueTactics = {
+  "上杉謙信": ["軍神","/wiki/general/uesugikenshin/"],
+  "柿崎景家": ["越後二天","/wiki/general/kakizakikageie/"],
+  "宇佐美定満": ["越後流軍学","/wiki/general/usamisadamitsu/"],
+  "長野業正": ["上州の黄斑","/wiki/general/naganonarimasa/"],
+  "武田信玄": ["風林火山","/wiki/general/takedashingen/"],
+  "馬場信春": ["鬼美濃","/wiki/general/babanobuharu/"],
+  "山本勘助": ["啄木鳥","/wiki/general/yamamotokansuke/"],
+  "真田昌幸": ["表裏比興","/wiki/general/sanadamasayuki/"],
+  "お初": ["同気連枝","/wiki/general/ohatsu/"],
+  "お江": ["風姿綽約","/wiki/general/ogou/"],
+  "ねね": ["比翼連理","/wiki/general/nene/"],
+  "まつ": ["松柏之操","/wiki/general/matsu/"],
+  "三好実休": ["風流武者","/wiki/general/miyoshijikkyuu/"],
+  "上泉信綱": ["まろばし","/wiki/general/kamiizuminobutsuna/"],
+  "今川義元": ["海道一","/wiki/general/imagawayoshimoto/"],
+  "仙桃院": ["献身","/wiki/general/sentouin/"],
+  "伊達政宗": ["伊達の粋","/wiki/general/datemasamune/"],
+  "伊達晴宗": ["掃疑平乱","/wiki/general/dateharumune/"],
+  "佐久間信盛": ["陣前無我","/wiki/general/sakumanobumori/"],
+  "佐竹義重": ["鬼義重","/wiki/general/satakeyoshishige/"],
+  "内藤昌豊": ["死灰復然","/wiki/general/naitoumasatoyo/"],
+  "前田利家": ["槍の又左","/wiki/general/maedatoshiie/"],
+  "前田慶次": ["天下御免","/wiki/general/maedakeiji/"],
+  "加藤清正": ["破竹の勢い","/wiki/general/katoukiyomasa/"],
+  "北条氏康": ["相模の獅子","/wiki/general/houjouujiyasu/"],
+  "北条綱成": ["地黄八幡","/wiki/general/houjoutsunashige/"],
+  "十河一存": ["鬼十河","/wiki/general/sogoukazumasa/"],
+  "吉岡妙林": ["騙し討ち","/wiki/general/yoshiokamyourin/"],
+  "大内義隆": ["末世の道者","/wiki/general/oouchiyoshitaka/"],
+  "大祝鶴": ["月華鶴影","/wiki/general/oohouritsuru/"],
+  "太田資正": ["三楽犬","/wiki/general/ootasukemasa/"],
+  "妻木熙子": ["内助の賢","/wiki/general/tsumakihiroko/"],
+  "安宅冬康": ["一舟軒","/wiki/general/atagifuyuyasu/"],
+  "宮部継潤": ["積水成淵","/wiki/general/miyabekeijun/"],
+  "寿桂尼": ["尼御台","/wiki/general/jukeini/"],
+  "小島弥太郎": ["鬼小島","/wiki/general/kojimayatarou/"],
+  "山県昌景": ["武田之赤備","/wiki/general/yamagatamasakage/"],
+  "島津義久": ["三州総大将","/wiki/general/shimazuyoshihisa/"],
+  "帰蝶": ["帰蝶の舞","/wiki/general/kichou/"],
+  "徳川家康": ["三河魂","/wiki/general/tokugawaieyasu/"],
+  "成田甲斐": ["東国無双の麗","/wiki/general/naritakai/"],
+  "明智光秀": ["時は今","/wiki/general/akechimitsuhide/"],
+  "本多忠勝": ["古今独歩","/wiki/general/hondatadakatsu/"],
+  "本多正信": ["非常の器","/wiki/general/hondamasanobu/"],
+  "本願寺顕如": ["一切皆空","/wiki/general/honganjikennyo/"],
+  "松永久秀": ["梟雄の計","/wiki/general/matsunagahisahide/"],
+  "柳生宗厳": ["無刀取り","/wiki/general/yagyuumuneyoshi/"],
+  "柴田勝家": ["かかれ柴田","/wiki/general/shibatakatsuie/"],
+  "榊原康政": ["無想掃討","/wiki/general/sakakibarayasumasa/"],
+  "毛利元就": ["百万一心","/wiki/general/mourimotonari/"],
+  "毛利隆元": ["一心一徳","/wiki/general/mouritakamoto/"],
+  "相馬盛胤": ["先陣鼓舞","/wiki/general/soumamoritane/"],
+  "石川数正": ["懐刀の謀臣","/wiki/general/ishikawakazumasa/"],
+  "福島正則": ["七本槍筆頭","/wiki/general/fukushimamasanori/"],
+  "立花誾千代": ["疾風迅雷","/wiki/general/tachibanaginchiyo/"],
+  "立花道雪": ["電光雷轟","/wiki/general/tachibanadousetsu/"],
+  "竹中半兵衛": ["十面埋伏","/wiki/general/takenakahanbee/"],
+  "織田信長": ["新生","/wiki/general/odanobunaga/"],
+  "豊臣秀吉": ["千成瓢箪","/wiki/general/toyotomihideyoshi/"],
+  "酒井忠次": ["破陣乱舞","/wiki/general/sakaitadatsugu/"],
+  "鈴木佐大夫": ["弾嵐雨霰","/wiki/general/suzukisadayuu/"],
+  "長宗我部元親": ["鬼若子","/wiki/general/chousokabemotochika/"],
+  "飯富虎昌": ["甲山猛虎","/wiki/general/obutoramasa/"],
+  "高橋紹運": ["豊後の戦神","/wiki/general/takahashijouun/"],
+  "黒田官兵衛": ["水の如し","/wiki/general/kurodakanbee/"],
+  "龍造寺隆信": ["肥前の熊","/wiki/general/ryuuzoujitakanobu/"]
+};
+const gearPool = [
+  "一上一下", "一六勝負", "一刀両断", "一力当先", "一念乱志", "一行三昧", "一触即発", "一領具足",
+  "七十二の計", "三方挟撃", "三河弓兵隊", "三河武士", "不意打ち", "乗勝追撃", "乱世の華", "五里霧中",
+  "以戦養戦", "以逸待労", "伊賀忍者", "休養", "会盟の陣", "僧兵", "先制先登", "先陣の勇",
+  "全力戦闘", "前後挟撃", "剛毅果断", "勇猛無比", "千軍辟易", "南蛮渡来", "即断即決", "参謀の助言",
+  "嚢沙之計", "回天転運", "回山倒海", "城盗り", "堅忍不抜", "境目奮戦", "大器の萌芽", "大太刀力士隊",
+  "大智不智", "奇策制勝", "奇策縦横", "奇謀独断", "奪気", "奮戦", "妖怪退治", "姻戚同盟",
+  "威風凜々", "家中整序", "専横専断", "岐阜侍従", "帰還の凱歌", "弓調馬服", "御旗楯無", "忠勤励行",
+  "恵風和雨", "戦々恐々", "戦意崩壊", "戦意消沈", "戮力同心", "所向無敵", "所領役帳", "按甲休兵",
+  "援護射撃", "攻其不備", "攻守兼備", "敵陣攪乱", "文武両道", "有備無患", "槍の鈴", "槍弾正",
+  "機に乗ず", "武者の覚え", "死中求活", "殿軍奮戦", "母衣武者", "毘沙門天", "気勢衝天", "気炎万丈",
+  "水攻干計", "沈魚落雁", "深慮遠謀", "燕飛", "独立独歩", "理非曲直", "生死一顧", "甲州流軍学",
+  "甲斐弓騎兵", "疑心暗鬼", "百戦錬磨", "百術千慮", "百錬成鋼", "盤石耽々", "直諫敢行", "瞬息万変",
+  "矢石飛交", "知者楽水", "破天の轟", "祓除", "神妙剣", "秋水一色", "竜騎兵", "糧米召上",
+  "紅蓮の炎", "縦横馳突", "罵詈雑言", "腹中鱗甲", "自立の志", "草木皆兵", "荷駄崩し", "薩摩鉄砲隊",
+  "虚を衝く", "融通自在", "血戦奮闘", "警戒周到", "赤備え隊", "越後先手組", "追い崩し", "運勝の鼻",
+  "重農主義", "金城湯池", "金鼓連天", "鉄砲僧兵", "鉄砲猛撃", "闇討ち", "陣形崩し", "離心の計",
+  "雷神斬り", "電光石火", "霹靂一撃", "静動自在", "驍勇善戦", "鬼玄蕃"
 ];
 const slots = ['abc','ABC'];
 const fresh = () => ({w:0,d:0,l:0,h:[]});
@@ -53,6 +146,70 @@ const selectors=slots.map((names,t)=>{
   });
   $('lineup').append(group);return inputs;
 });
+
+const tacticsKey='team-battle-tactics-v1';
+const readTactics = g => {
+  if(!Array.isArray(g))return ['',''];
+  const first=gearPool.includes(g[0])?g[0]:'';
+  const second=gearPool.includes(g[1])&&g[1]!==first?g[1]:'';
+  return [first,second];
+};
+let equips=picked.map(t=>t.map(name=>({name,gear:['','']})));
+try{
+  const stored=JSON.parse(localStorage.getItem(tacticsKey));
+  if(Array.isArray(stored))equips=picked.map((team,t)=>team.map((name,i)=>({name,gear:stored[t]?.[i]?.name===name?readTactics(stored[t][i].gear):['','']})));
+}catch{}
+function saveTactics(){
+  try{localStorage.setItem(tacticsKey,JSON.stringify(equips));}
+  catch{$('notice').textContent='編成・戦法はこのブラウザに保存できませんでした。';}
+}
+function gearUI(){
+  return slots.map((names,t)=>{
+    const side=document.createElement('div');side.className='equip-side';
+    const title=document.createElement('h3');title.textContent='チーム '+names;side.append(title);
+    const cards=Array.from(names,(slot,i)=>{
+      const box=document.createElement('details');box.className='equip-card';
+      const summary=document.createElement('summary');box.append(summary);
+      const innate=document.createElement('span');innate.className='equip-note';box.append(innate);
+      const gear=[0,1].map(j=>{
+        const label=document.createElement('label'),sel=document.createElement('select');
+        sel.id='equip-'+slot+'-'+(j+1);label.htmlFor=sel.id;label.textContent='装備戦法 '+(j+1);
+        sel.setAttribute('aria-label',slot+' の装備戦法 '+(j+1));
+        sel.add(new Option('装備なし',''));for(const name of gearPool)sel.add(new Option(name,name));
+        sel.addEventListener('change',()=>{
+          const card=equipControls[t][i],record=equips[t][i];
+          const v=card.gear.map(x=>x.value);
+          if(v[j] && v[j]===v[1-j]) v[1-j]='';
+          record.gear=readTactics(v);syncTacticsCard(t,i);saveTactics();
+        });
+        box.append(label,sel);return sel;
+      });
+      side.append(box);return {summary,innate,gear};
+    });
+    $('equipment').append(side);return cards;
+  });
+}
+const equipControls=gearUI();
+function syncTacticsCard(t,i){
+  const {summary,innate,gear}=equipControls[t][i],rec=equips[t][i],data=uniqueTactics[rec.name];
+  summary.textContent=slots[t][i]+' '+rec.name+'（'+rec.gear.filter(Boolean).length+'/2）';
+  if(data){
+    const link=document.createElement('a');link.href='https://www.sanguo-zhi.com'+data[1];link.textContent=data[0];
+    innate.replaceChildren('固有：',link);
+  }else innate.textContent='固有：未確認';
+  for(const [j,sel] of gear.entries()){
+    sel.value=rec.gear[j];
+    for(const opt of sel.options)opt.disabled=opt.value!==''&&opt.value===rec.gear[1-j];
+  }
+}
+function syncTactics(){
+  picked.forEach((team,t)=>team.forEach((name,i)=>{
+    if(equips[t][i].name!==name)equips[t][i]={name,gear:['','']};
+    syncTacticsCard(t,i);
+  }));
+}
+function tacticsSnapshot(t){return equips[t].map(x=>({unique:uniqueTactics[x.name]?.[0]??null,gear:x.gear.slice()}));}
+
 function getLineup(){return selectors.map(team=>team.map(x=>x.value));}
 function syncLineup(teams){
   for(const [t,group] of selectors.entries()){
@@ -71,7 +228,7 @@ function syncLineup(teams){
 function onLineupChange(){
   const teams=getLineup();
   if(syncLineup(teams)){
-    picked=teams;saveLineup();
+    picked=teams;saveLineup();syncTactics();saveTactics();
     if(!s.h.length)render();
   }
 }
@@ -107,15 +264,15 @@ function render(){
 $('play').onclick=()=>{
   const teams=getLineup();
   if(!syncLineup(teams))return;
-  picked=teams;saveLineup();
+  picked=teams;saveLineup();syncTactics();saveTactics();
   const roll=()=>[1,2,3].map(n=>n+(Math.random()<.5?0:1));
   const a=roll(),b=roll(),x=a.reduce((p,c)=>p+c,0),y=b.reduce((p,c)=>p+c,0);
   s[x>y?'w':x<y?'l':'d']++;
-  s.h.unshift({a,b,x,y,aNames:teams[0],bNames:teams[1]});s.h=s.h.slice(0,10);save();render();
+  s.h.unshift({a,b,x,y,aNames:teams[0],bNames:teams[1],aTactics:tacticsSnapshot(0),bTactics:tacticsSnapshot(1)});s.h=s.h.slice(0,10);save();render();
 };
 $('reset').onclick=()=>{
   if(confirm('すべての対戦成績を消去しますか？')){s=fresh();save();render();}
 };
-syncLineup(picked);render();
+syncLineup(picked);syncTactics();render();
 </script></body></html>
 
