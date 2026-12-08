@@ -852,12 +852,15 @@ const percentRate=new Intl.NumberFormat('ja-JP',{style:'percent',maximumFraction
 // Report-calibrated local approximations, not shared dependency curves.
 const deepDebuff=intelligence=>Math.min(.95,.30+.000281*Math.max(0,intelligence));
 const takabouBonus=(intelligence,level)=>.01*level*(1+Math.max(0,intelligence-110)/525);
-const outgoingReportScale=(teaching,deep,wisdom)=>Math.max(0,1+teaching-deep-wisdom);
+const outgoingReportScale=(teaching,deep,wisdom,traitUp=0)=>Math.max(0,1+teaching+traitUp-deep-wisdom);
+// Provisional per-hit wound conversion and simplified constant inter-turn attrition.
+const newWounds=loss=>Math.round(loss*.896);
+const woundAttrition=wounded=>Math.round(wounded*.10);
 
 // These are the commander bonuses already modeled, not every commander effect in the game.
 const MODELED_COMMANDER_SKILLS=new Set(['一心一徳','越後二天','風林火山','水の如し','知者楽水','千成瓢箪']);
 function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru']){
-  const troops=Array(6).fill(MAX_TROOPS), turns=[];
+  const troops=Array(6).fill(MAX_TROOPS),wounded=Array(6).fill(0),turns=[];
   const rankEffects=fighters.map(f=>rankBonus(f.rank));
   const {traits,mods}=rankModifiers([fighters.slice(0,3),fighters.slice(3)].map(team=>team.map(f=>f.name)),[fighters.map(f=>f.rank)]);
   const opening=traitStartingStats(fighters,traits,mods);
@@ -878,7 +881,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const wind=Array(6).fill(null), mountain=Array(6).fill(null);
   const shingenStart=fighters.map((f,i)=>f.skills?.includes('風林火山')?firstShingenFlag(opening[i]):null);
   const castleFocus=Array(6).fill(null), castleMark=Array(6).fill(null);
-  const wisdom=Array(6).fill(null), shareFirstTurn=[false,false], rifleSource=[null,null];
+  const wisdom=Array(6).fill(null),shareStatus=Array(6).fill(false),rifleSource=[null,null];
   const waterStacks=Array(6).fill(0), receivedHeal=Array(6).fill(false);
   const stratCritCount=Array(6).fill(0), stratBurstUsed=Array(6).fill(false), savedHealing=[0,0];
   const buckets=fighters.map(f=>{
@@ -955,7 +958,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       return false;
     }
     const isStrategy=type==='strategy',traitType=isStrategy?'strategy':'physical';
-    const powerUser=label==='比翼連理'?leader(i):i;
+    const powerUser=i;
     const value=rollDamage(attr(powerUser,isStrategy?'intelligence':'bravery'),attr(j,isStrategy?'intelligence':'leadership'),troops[i],rng(),type==='normal');
     const statKey=DEPENDENT_SKILL_DAMAGE[label]?.[type];
     const rate=scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
@@ -982,13 +985,16 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const wisdomDown=guard?(isStrategy?guard.strategy:guard.physical):0;
     const wisdomOut=turn<=3&&wisdom[i]?.out ? .05 : 0;
     const deepDown=turn<=3?openingDeep[i]:0;
-    const reportScale=outgoingReportScale(teachingUp,deepDown,wisdomOut);
-    const traitOut=traitValue(i,'out',traitType)+(trait(i,'剣豪')&&side(i)!==side(j)&&opening[j].bravery>=opening[i].bravery ? .09:0);
+    // Nene's starting trait was directly visible in the battle report outside rank unlocks.
+    const neneStrategy=isStrategy&&fighters.some((f,k)=>f.name==='ねね'&&side(k)===side(i)) ? .037:0;
+    const traitOut=traitValue(i,'out',traitType)+neneStrategy;
+    const reportScale=outgoingReportScale(teachingUp,deepDown,wisdomOut,traitOut);
+    const swordOut=trait(i,'剣豪')&&side(i)!==side(j)&&opening[j].bravery>=opening[i].bravery ? .09:0;
     const traitIn=traitValue(j,'in',traitType)+(trait(j,'剣豪')&&side(i)!==side(j)&&opening[i].bravery<opening[j].bravery ? .09:0)+(dragonGuard[j] ? .22:0);
-    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*reportScale*(1-teachingDown)*(1+traitOut)*Math.max(0,1-traitIn)));
-    const sharing=turn===1&&shareFirstTurn[side(j)]&&hit>0?allies(j).filter(k=>k!==j):[];
+    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*reportScale*(1-teachingDown)*(1+swordOut)*Math.max(0,1-traitIn)));
+    const sharing=shareStatus[j]&&hit>0?allies(j).filter(k=>k!==j):[];
     const split=sharing.length?Math.round(hit*.30):0;
-    const details={troopScale, ...(traitOut?{traitOut}:{}),...(traitIn?{traitIn}:{}), ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
+    const details={troopScale,...(split?{shared:split}:{}),...(swordOut?{swordOut}:{}), ...(traitOut?{traitOut}:{}),...(traitIn?{traitIn}:{}), ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
       ...(teachingUp?{teachingUp}:{}),...(teachingDown?{teachingDown}:{}),...(chainApplied?{chainApplied}:{}),...(deepDown?{deepDown}:{}),
       ...(windUp?{windUp}:{}),...(mountainDown?{mountainDown}:{}),...(tauntReduction?{tauntReduction}:{}),
       ...(wisdomDown?{wisdomDown}:{}),...(wisdomOut?{wisdomOut}:{}),
@@ -1005,7 +1011,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(!isStrategy&&loss>0&&trait(i,'姫城督')&&princessHits[i]<12&&++princessHits[i]%6===0){
       recover(i,byLowestTroops(i)[0],.98,'姫城督','bravery');
     }
-    const burst=isStrategy&&critical&&has72&&!stratBurstUsed[i]&&++stratCritCount[i]===7;
+    const burst=isStrategy&&critical&&loss>0&&has72&&!stratBurstUsed[i]&&++stratCritCount[i]===7;
     if(burst)stratBurstUsed[i]=true;
     const mark=isStrategy&&loss&&alive(j)?castleMark[j]:null;
     if(mark&&mark.expires>=turn&&alive(mark.source)&&side(i)===side(mark.source)){
@@ -1022,16 +1028,17 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   function takeDamage(i,j,hit,details){
     const loss=Math.min(troops[j],hit);
     troops[j]-=loss;
-    events.push({...details,attacker:i,target:j,hit,loss,left:troops[j]});
+    const injuries=newWounds(loss);wounded[j]+=injuries;
+    events.push({...details,attacker:i,target:j,hit,loss,left:troops[j],injuries});
     return loss;
   }
-  // Approximation, not the game's formula. No resurrection or healing beyond the troop cap.
+  // The potency curve is unchanged; only recoverable troops can be restored.
   function recover(i,j,rate,label,stat='intelligence'){
     if(j==null||!alive(j)||done)return;
     const force=.4+.6*Math.sqrt(troops[i]/MAX_TROOPS);
     const rankHeal=rankEffects[i];
     const raw=Math.round((120+1.8*(stat==null?150:attr(i,stat)))*force*rate*(1+rankHeal));
-    const amt=Math.min(raw,MAX_TROOPS-troops[j]);troops[j]+=amt;
+    const amt=Math.min(raw,wounded[j]);wounded[j]-=amt;troops[j]+=amt;
     note(who(i)+' の'+label+' → '+who(j)+'：'+fmt(amt)+'回復（残り '+fmt(troops[j])+'）'+(rankHeal?'｜ランク回復＋'+percentRate.format(rankHeal):''));
     if(amt>0&&!label.startsWith('兵学・')){
       if(allies(j).some(k=>has(k,'比翼連理')))savedHealing[side(j)]+=amt*.75;
@@ -1223,9 +1230,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   function waterBeforeAction(i){
     gainWaterStack(i);
     if(rng()>=(commanderSkill(i,'水の如し') ? .75:.60))return;
-    const j=target(i,'skill'), count=rng()<.50?2:1;
+    const count=rng()<.50?2:1;
     note(who(i)+' の「水の如し」発動：計略'+count+'回',true);
-    for(let n=0;n<count&&!done&&j!=null&&alive(j);n++)deal(i,j,'strategy',.88,'水の如し');
+    for(let n=0;n<count&&!done;n++)deal(i,target(i,'skill'),'strategy',.88,'水の如し');
   }
   function castWisdom(i){
     const team=allies(i);
@@ -1236,7 +1243,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       wisdom[k]={physical:Math.min(.95,scaledSkillRate(lean>0 ? .26:.22,stat)),strategy:Math.min(.95,scaledSkillRate(lean>0 ? .22:.26,stat)),out:true};
       note(who(k)+' に「知者楽水」：兵刃−'+percentRate.format(wisdom[k].physical)+'・計略−'+percentRate.format(wisdom[k].strategy)+'／与ダメージ−5％（第3ターンまで）',true);
     }
-    if(commanderSkill(i,'知者楽水')){shareFirstTurn[side(i)]=true;note(who(i)+' の大将技「知者楽水」：第1ターンの被ダメージ30％を分担',true);}
+    if(commanderSkill(i,'知者楽水')){for(const k of team)shareStatus[k]=true;note(who(i)+' の大将技「知者楽水」：被ダメージ30％を各武将の第2ターンの行動開始まで分担',true);}
   }
   function actionHealing(i){
     for(const name of buckets[i].command){
@@ -1266,10 +1273,10 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(!has(n,'比翼連理')||rng()>=.80)continue;
       const stored=savedHealing[side(i)];
       savedHealing[side(i)]=0;
-      note(who(n)+' の「比翼連理」発動：回復の蓄積 '+fmt(Math.round(stored))+' を消費',true);
-      for(const j of sampleTargets(enemy(n),1,.50)){
+      note(who(i)+' の「比翼連理」発動（'+who(n)+' の戦法）：回復の蓄積 '+fmt(Math.round(stored))+' を消費',true);
+      for(const j of sampleTargets(enemy(i),1,.50)){
         if(done)break;
-        deal(n,j,'strategy',.92,'比翼連理',1+Math.min(1,stored/3000));
+        deal(i,j,'strategy',.92,'比翼連理',1+Math.min(1,stored/3000));
       }
     }
   }
@@ -1359,7 +1366,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   // Do not mutate caller-owned fighter data; opening and temporary stats are separate.
   fighters=fighters.map((f,i)=>({...f,...opening[i],boosts:{}}));
   for(turn=1;turn<=TURN_LIMIT;turn++){
-    events=[];acted.clear();receivedNormal.fill(false);dealtThisTurn.fill(false);
+    events=[];acted.clear();receivedNormal.fill(false);dealtThisTurn.fill(false);receivedHeal.fill(false);
+    if(turn>1)for(const i of ids)wounded[i]-=woundAttrition(wounded[i]);
     if(turn===1){prepareRankTraits();prepareDoctrines();prepareNewTactics();}
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
     const order=ids.filter(alive).map(i=>({i,tie:rng()}));
@@ -1384,6 +1392,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       order.sort(faster);
       const {i}=order.shift();
       if(!alive(i))continue;
+      if(turn===2&&shareStatus[i]){shareStatus[i]=false;note(who(i)+' の「知者楽水・分担」が終了');}
       acted.add(i);dragonGuard[i]=false;
       doctrineBeforeAction(i);
       resolveDelayed(i);
@@ -1417,7 +1426,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     turns.push(events);
     if(done)break;
   }
-  return {outcome,troops,turns};
+  return {outcome,troops,turns,wounded};
 }
 async function loadWarlordStats(){
   const message=$('statStatus');
@@ -1501,7 +1510,7 @@ function renderLog(record){
     for(const e of events){
       const li=document.createElement('li');
       if(e.message!=null){li.textContent=e.message;if(e.important)li.className='defeat';list.append(li);continue;}
-      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'')+(e.traitOut?'｜武将特性 与＋'+percentRate.format(e.traitOut):'')+(e.traitIn?'｜武将特性 被−'+percentRate.format(e.traitIn):'');
+      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'')+(e.traitOut?'｜武将特性 与＋'+percentRate.format(e.traitOut):'')+(e.traitIn?'｜武将特性 被−'+percentRate.format(e.traitIn):'')+(e.swordOut?'｜剣豪 与＋'+percentRate.format(e.swordOut):'')+(e.shared?'｜味方に'+fmt(e.shared)+'分担':'');
       if(e.left===0){li.className='defeat';li.textContent+=(e.target===0||e.target===3?'｜大将撃破':'｜兵力0');}
       list.append(li);
     }
