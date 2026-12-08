@@ -6,7 +6,7 @@
 <p class="roster-copy">武将名の参照元：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a></p>
 <p id="lineupMessage" aria-live="polite"></p>
 </section><section class="panel equip-panel" aria-labelledby="equipTitle" data-feature-tactics="fixed-plus-two">
-<h2 id="equipTitle">武将の能力ポイント・装備戦法</h2><p class="roster-copy">武将名を開いて、4能力に合計50点まで振り分けられます。未使用のポイントがあっても対戦できます。</p>
+<h2 id="equipTitle">武将の能力ポイント・装備戦法</h2><p class="roster-copy">武将名を開いて、4能力に基本50点とランク・武将特性の追加点を振り分けられます。未使用のポイントがあっても対戦できます。</p>
 <p class="roster-copy">武将ごとにランクアップ0〜5と兵学を設定できます。ランク特性は自動で解放されます。兵種レベルは手動設定のままです。固有戦法は固定。装備戦法は134種から1人につき2枠選べます。空欄でも対戦できます。「試作対応」の戦法のみ効果が出ます。「未対応」は装備・保存できますが戦闘には影響しません。</p>
 <p class="roster-copy">同じチームの装備戦法6枠では、同じ戦法を1回だけ使用できます。別チームと固有戦法は重複チェックの対象外です。</p><p id="equipmentMessage" class="equip-conflict" role="status"></p><div class="pickgrid" id="equipment" data-equipment-rule="no-team-duplicates"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
@@ -390,7 +390,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "猛攻Ⅰ":["out",0.013999999999999999,"team","physical"],
 "猛攻Ⅱ":["out",0.018000000000000002,"team","physical"],
 "猛攻Ⅲ":["out",0.022000000000000002,"team","physical"],
-"玄謀":["pending"],
+"玄謀":["special"],
 "看破Ⅱ":["in",0.033,"self","strategy"],
 "看破Ⅲ":["in",0.04,"self","strategy"],
 "知恵Ⅰ":["stat",0.02,"self","intelligence"],
@@ -402,7 +402,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "砲術Ⅱ":["unit"],
 "砲術Ⅲ":["unit"],
 "破敵Ⅱ":["out",0.016,"self","all"],
-"立身出世":["pending"],
+"立身出世":["special"],
 "統帥Ⅰ":["stat",0.02,"self","leadership"],
 "統帥Ⅱ":["stat",0.025,"self","leadership"],
 "虚実":["pending"],
@@ -519,15 +519,17 @@ function traitStartingStats(stats,traits,mods){
 
 const BASE_POINT_BUDGET=50, MAX_RANK=5, RANK_POINT_STEP=10, RANK_EFFECT_STEP=.02;
 const readRank=rank=>Number.isInteger(rank)?Math.max(0,Math.min(MAX_RANK,rank)):0;
-const pointBudget=rank=>BASE_POINT_BUDGET+RANK_POINT_STEP*readRank(rank);
+// Lv.50 only: treat 10/20/30/40/50 as milestones for 立身出世.
+const risePoints=(name,rank)=>unlockedTraits(name,rank).includes('立身出世')?15:0;
+const pointBudget=(rank,name)=>BASE_POINT_BUDGET+RANK_POINT_STEP*readRank(rank)+risePoints(name,rank);
 const rankBonus=rank=>RANK_EFFECT_STEP*readRank(rank);
 const POINT_FIELDS=Object.freeze({bravery:'武勇',intelligence:'知略',leadership:'統率',speed:'速度'});
 const pointKeys=Object.keys(POINT_FIELDS);
 const pointsKey='team-battle-attribute-points-v1';
 const emptyPoints=()=>Object.fromEntries(pointKeys.map(key=>[key,0]));
 const pointsUsed=points=>pointKeys.reduce((total,key)=>total+points[key],0);
-function readPoints(raw,rank=0){
-  const out=emptyPoints();let available=pointBudget(rank);
+function readPoints(raw,rank=0,name){
+  const out=emptyPoints();let available=pointBudget(rank,name);
   for(const key of pointKeys){
     const n=raw?.[key];
     if(!Number.isInteger(n)||n<0)continue;
@@ -543,7 +545,7 @@ try{
     const entry=saved[t]?.[i];
     if(entry?.name!==name)return newAllocation(name);
     const rank=readRank(entry.rank);
-    return {name,rank,points:readPoints(entry.points,rank),doctrine:readDoctrine(entry.doctrine)};
+    return {name,rank,points:readPoints(entry.points,rank,name),doctrine:readDoctrine(entry.doctrine)};
   }));
 }catch{}
 function savePoints(){
@@ -567,7 +569,7 @@ function pointsUI(t,i,slot){
     const record=allocations[t][i];
     const before=pointsUsed(record.points);
     record.rank=readRank(Number(rankSelect.value));
-    record.points=readPoints(record.points,record.rank);
+    record.points=readPoints(record.points,record.rank,record.name);
     const removed=before-pointsUsed(record.points);
     syncLineup(getLineup());refreshPointPreviews();syncPointsCard(t,i,null,removed);syncEquipSummary(t,i);savePoints();
   });
@@ -582,10 +584,10 @@ function pointsUI(t,i,slot){
     input.id='points-'+slot+'-'+key;label.htmlFor=input.id;label.textContent=POINT_FIELDS[key];
     input.setAttribute('aria-describedby',remain.id);
     input.addEventListener('input',()=>{
-      const {points,rank}=allocations[t][i];
+      const {points,rank,name}=allocations[t][i];
       const other=pointsUsed(points)-points[key],n=Number(input.value);
       const entered=Number.isFinite(n)?Math.trunc(n):0;
-      const accepted=Math.max(0,Math.min(pointBudget(rank)-other,entered));
+      const accepted=Math.max(0,Math.min(pointBudget(rank,name)-other,entered));
       points[key]=accepted;
       if(input.value!==''&&String(accepted)!==input.value)input.value=String(accepted);
       syncPointsCard(t,i,key);syncEquipSummary(t,i);savePoints();
@@ -603,10 +605,10 @@ function pointsUI(t,i,slot){
 const statDisplay=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:2});
 function syncPointsCard(t,i,skip=null,removed=0){
   const {inputs,remain,preview,rankSelect,rankHint,traitHint}=equipControls[t][i].pointsUI;
-  const record=allocations[t][i],{points,rank}=record,used=pointsUsed(points),budget=pointBudget(rank);
+  const record=allocations[t][i],{points,rank}=record,used=pointsUsed(points),budget=pointBudget(rank,record.name);
   rankSelect.value=String(rank);
   const bonusLabel=rank*2+'％';
-  rankHint.textContent=rank?'与ダメ・回復＋'+bonusLabel+' ／ 被ダメ−'+bonusLabel:'戦闘補正なし';
+  rankHint.textContent=(rank?'与ダメ・回復＋'+bonusLabel+' ／ 被ダメ−'+bonusLabel:'戦闘補正なし')+(risePoints(record.name,rank)?' ｜ 立身出世：配分枠＋15点（Lv.50換算）':'');
   const activeTraits=unlockedTraits(record.name,rank),next=(rankByName[record.name]??[]).find(([at])=>at>rank);
   traitHint.textContent='ランク特性：'+(activeTraits.length?activeTraits.map(traitLabel).join('、'):'なし')+(next?' ｜ 次：R'+next[0]+' '+traitLabel(next[1]):'');
   for(const key of pointKeys){
@@ -852,6 +854,8 @@ const deepDebuff=intelligence=>Math.min(.95,.30+.000281*Math.max(0,intelligence)
 const takabouBonus=(intelligence,level)=>.01*level*(1+Math.max(0,intelligence-110)/525);
 const outgoingReportScale=(teaching,deep,wisdom)=>Math.max(0,1+teaching-deep-wisdom);
 
+// These are the commander bonuses already modeled, not every commander effect in the game.
+const MODELED_COMMANDER_SKILLS=new Set(['一心一徳','越後二天','風林火山','水の如し','知者楽水','千成瓢箪']);
 function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru']){
   const troops=Array(6).fill(MAX_TROOPS), turns=[];
   const rankEffects=fighters.map(f=>rankBonus(f.rank));
@@ -860,6 +864,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const trait=(i,k)=>traits[i].includes(k);
   const traitValue=(i,k,type)=> (mods[i][k].all??0)+(mods[i][k][type]??0);
   const firstShield=Array(6).fill(0),vanguard=Array(6).fill(0);
+  const genbouDodge=Array(6).fill(false),genbouGrants=new Map();
   const dealtThisTurn=Array(6).fill(false),receivedNormal=Array(6).fill(false),dragonGuard=Array(6).fill(false);
   const princessHits=Array(6).fill(0);
   const doctrines=fighters.map(f=>readDoctrine(f.doctrine));
@@ -896,6 +901,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const has=(i,name)=>buckets[i][liveSkills[name].phase].includes(name);
   const byLowestTroops=i=>allies(i).sort((a,b)=>troops[a]-troops[b]||a-b);
   const leader=i=>3*side(i);
+  const commanderSkill=(i,name)=>i===leader(i)||genbouGrants.get(i)?.has(name)===true;
   const who=i=>'abcABC'[i]+' '+(fighters[i].name??'');
   const note=(message,important=false)=>events.push({message,important});
   const attr=(i,k)=>{
@@ -943,6 +949,10 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const exhausted=status[i].get('fatigue');
     if(exhausted&&rng()<exhausted.chance){
       note(who(i)+' の'+label+' → '+who(j)+'：疲弊でダメージなし');return true;
+    }
+    if(genbouDodge[j]&&rng()<.03){
+      note(who(j)+' の「玄謀」：'+who(i)+' の'+label+'を回避',true);
+      return false;
     }
     const isStrategy=type==='strategy',traitType=isStrategy?'strategy':'physical';
     const powerUser=label==='比翼連理'?leader(i):i;
@@ -1066,8 +1076,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         for(j of enemy(i)){
           if(done)break;
           const condition=status[j].has('seal')||status[j].has('silence');
-          deal(i,j,'physical',1.06,name);
-          if(condition&&alive(j)&&!done&&rng()<.35)apply(i,j,'stun',1);
+          const landed=deal(i,j,'physical',1.06,name);
+          if(landed&&condition&&alive(j)&&!done&&rng()<.35)apply(i,j,'stun',1);
         }
         break;
       case '家中整序':
@@ -1075,7 +1085,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       case '敵陣攪乱':
         j=target(i,'skill');if(deal(i,j,'strategy',1.46,name)&&!done)apply(i,j,'confusion',1);break;
       case '生死一顧':
-        for(j of enemy(i)){if(done)break;deal(i,j,'strategy',.56,name);if(!done)apply(i,j,'taunt',1);}
+        for(j of enemy(i)){if(done)break;if(deal(i,j,'strategy',.56,name)&&!done)apply(i,j,'taunt',1);}
         break;
       case '殿軍奮戦':
         j=target(i,'skill');if(j==null)break;
@@ -1087,7 +1097,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         const group=allies(i).sort((a,b)=>troops[a]-troops[b]||a-b).slice(0,rng()<.5?2:3);
         for(j of group){
           recover(i,j,.60,name);
-          if(i%3===0){const add=fighters[j].boosts??(fighters[j].boosts={});const inc=6*attr(i,'intelligence')/150;add.bravery=(add.bravery??0)+inc;add.intelligence=(add.intelligence??0)+inc;note(who(j)+' の武勇・知略が上昇（大将技・仮補正）');}
+          if(commanderSkill(i,name)){const add=fighters[j].boosts??(fighters[j].boosts={});const inc=6*attr(i,'intelligence')/150;add.bravery=(add.bravery??0)+inc;add.intelligence=(add.intelligence??0)+inc;note(who(j)+' の武勇・知略が上昇（大将技・仮補正）');}
           rests[j]={source:i,due:turn+(acted.has(j)?1:0)};
           note(who(j)+' に休養（次の行動時に回復）');
         }
@@ -1138,11 +1148,11 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         const k=status[i].has('lure')||status[i].has('confusion')?target(i,'skill'):j;
         if(k!=null){
           const wasSilenced=status[k].has('silence');
-          deal(i,k,'physical',1.08,n);
+          const landed=deal(i,k,'physical',1.08,n);
           const silenceChance=.40+.10*Math.min(3,echigoCount[i]++);
-          if(!done&&alive(k)&&rng()<silenceChance)apply(i,k,'silence',1);
+          if(landed&&!done&&alive(k)&&rng()<silenceChance)apply(i,k,'silence',1);
           if(!done&&wasSilenced)recover(i,i,1.16,n,'bravery');
-          if(!done&&rng()<(i===leader(i) ? .70 : .50))deal(i,target(i,'skill'),'physical',.98,n);
+          if(!done&&rng()<(commanderSkill(i,n) ? .70 : .50))deal(i,target(i,'skill'),'physical',.98,n);
         }
       }
       if(n==='一触即発'){
@@ -1181,7 +1191,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(turn%2===0)return;
     const flag=SHINGEN_FLAGS[(shingenStart[i]+(turn-1)/2)%SHINGEN_FLAGS.length];
     const isBuff=flag.name==='風'||flag.name==='山';
-    const extraChance=i%3===0 ? .75 : .50;
+    const extraChance=commanderSkill(i,'風林火山') ? .75 : .50;
     const label='風林火山・'+flag.name;
     note(who(i)+' の「'+label+'」発動',true);
     if(flag.name==='火'){
@@ -1212,7 +1222,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   }
   function waterBeforeAction(i){
     gainWaterStack(i);
-    if(rng()>=(i===leader(i) ? .75:.60))return;
+    if(rng()>=(commanderSkill(i,'水の如し') ? .75:.60))return;
     const j=target(i,'skill'), count=rng()<.50?2:1;
     note(who(i)+' の「水の如し」発動：計略'+count+'回',true);
     for(let n=0;n<count&&!done&&j!=null&&alive(j);n++)deal(i,j,'strategy',.88,'水の如し');
@@ -1226,12 +1236,12 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       wisdom[k]={physical:Math.min(.95,scaledSkillRate(lean>0 ? .26:.22,stat)),strategy:Math.min(.95,scaledSkillRate(lean>0 ? .22:.26,stat)),out:true};
       note(who(k)+' に「知者楽水」：兵刃−'+percentRate.format(wisdom[k].physical)+'・計略−'+percentRate.format(wisdom[k].strategy)+'／与ダメージ−5％（第3ターンまで）',true);
     }
-    if(i===leader(i)){shareFirstTurn[side(i)]=true;note(who(i)+' の大将技「知者楽水」：第1ターンの被ダメージ30％を分担',true);}
+    if(commanderSkill(i,'知者楽水')){shareFirstTurn[side(i)]=true;note(who(i)+' の大将技「知者楽水」：第1ターンの被ダメージ30％を分担',true);}
   }
   function actionHealing(i){
     for(const name of buckets[i].command){
       if(name==='千成瓢箪'){
-        const count=rng()<(i===leader(i) ? .70:.35)?3:2;
+        const count=rng()<(commanderSkill(i,name) ? .70:.35)?3:2;
         note(who(i)+' の「千成瓢箪」発動',true);
         for(const j of byLowestTroops(i).slice(0,count))recover(i,j,.76,name);
       }else if(name==='恵風和雨'){
@@ -1289,6 +1299,26 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(j!=null){note(who(i)+' の「達人大観」：'+who(j)+' の弱体化を2つまで浄化',true);cleanse(j,2);}
     }
   }
+  function prepareGenbou(){
+    for(const i of ids){
+      if(!trait(i,'玄謀'))continue;
+      if(i===leader(i)){
+        // Snapshot opening leadership, including static bonuses; break ties by formation order.
+        const j=allies(i).sort((a,b)=>attr(b,'leadership')-attr(a,'leadership')||a-b)[0];
+        if(j!=null&&j!==i){
+          const eligible=(fighters[j].skills??[]).filter(n=>MODELED_COMMANDER_SKILLS.has(n));
+          if(eligible.length){
+            genbouGrants.set(j,new Set(eligible));
+            note(who(i)+' の「玄謀」：'+who(j)+' の大将技を有効化（'+[...new Set(eligible)].join('、')+'）',true);
+            continue;
+          }
+          note(who(i)+' の「玄謀」：統率が最も高い'+who(j)+' に対応済みの大将技がありません',true);
+        }
+      }
+      genbouDodge[i]=true;
+      note(who(i)+' の「玄謀」：回避率＋3％',true);
+    }
+  }
   function prepareNewTactics(){
     for(const i of ids){
       if(has(i,'七十二の計'))note(who(i)+' の「七十二の計」：奇策率＋50％・奇策時ダメージ＋80％',true);
@@ -1301,6 +1331,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
       note(who(i)+' の「鉄砲僧兵」発動：全員の知略・統率＋'+statDisplay.format(bonus),true);
     }
+    prepareGenbou();
     for(const i of ids){
       const points=minor(i,'多謀');
       if(points){
