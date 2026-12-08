@@ -11,7 +11,7 @@
 <p class="roster-copy">同じチームの装備戦法6枠では、同じ戦法を1回だけ使用できます。別チームと固有戦法は重複チェックの対象外です。</p><p id="equipmentMessage" class="equip-conflict" role="status"></p><div class="pickgrid" id="equipment" data-equipment-rule="no-team-duplicates"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
 </section>
-<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="doctrines-v1"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div><div class="troop-matchup" id="resultTroopA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div><div class="troop-matchup" id="resultTroopB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。戦法ダメージは仮の基礎ダメージ×戦法の倍率。ダメージ率・発動率に能力依存が明記されていれば上乗せのみ（仮：能力200で×1.3、300で×1.5、発動率は上限100％）。ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。三方挟撃は行動順に速度低下を反映し、乱世の華の計略部分は速度差を仮補正します。前後挟撃の連撃は通常攻撃のたびに突撃を判定します。兵種相性は敵へのダメージに1回だけ適用し、回復や味方への誤射には適用しません。<br><a class="troop-doc" href="https://github.com/tkzxcvb-sketch/team-battle/blob/main/docs/simulator-assumptions.md">仮ルールと検証項目</a>混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・ランクと能力ポイント・兵種とレベル・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
+<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="report-modifiers-v2"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div><div class="troop-matchup" id="resultTroopA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div><div class="troop-matchup" id="resultTroopB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。戦法ダメージは仮の基礎ダメージ×戦法の倍率。ダメージ率・発動率に能力依存が明記されていれば上乗せのみ（仮：能力200で×1.3、300で×1.5、発動率は上限100％）。ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。三方挟撃は行動順に速度低下を反映し、乱世の華の計略部分は速度差を仮補正します。前後挟撃の連撃は通常攻撃のたびに突撃を判定します。兵種相性は敵へのダメージに1回だけ適用し、回復や味方への誤射には適用しません。<br><a class="troop-doc" href="https://github.com/tkzxcvb-sketch/team-battle/blob/main/docs/simulator-assumptions.md">仮ルールと検証項目</a>混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・ランクと能力ポイント・兵種とレベル・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
 'use strict';
 const $ = id => document.getElementById(id);
 const key = 'team-battle-tactics-combat-v1';
@@ -293,7 +293,9 @@ const liveSkills = Object.freeze({
   '比翼連理':{phase:'command',rate:1},
   '鉄砲僧兵':{phase:'unit',rate:1},
   '恵風和雨':{phase:'command',rate:1},
-  '越後二天':{phase:'pursuit',rate:.90}
+  '越後二天':{phase:'pursuit',rate:.90},
+  '乗勝追撃':{phase:'pursuit',rate:.30},
+  '深慮遠謀':{phase:'command',rate:1}
 });
 const SHINGEN_FLAGS=Object.freeze([
   {name:'風',stat:'speed'}, {name:'林',stat:'intelligence'},
@@ -313,7 +315,7 @@ const supportedSkill=name=>Object.hasOwn(liveSkills,name);
 
 const DOCTRINES=Object.freeze({
   '武略':{major:['兵勢連鎖','冷静沈着'],minor:['剛力','豪勇','突貫','胆力','活路']},
-  '機略':{major:['破陣の勢い'],minor:['神算','鬼気']},
+  '機略':{major:['破陣の勢い'],minor:['神算','鬼気','多謀']},
   '陣立':{major:['生々流転'],minor:['才気','俊才']},
   '臨戦':{major:['達人大観'],minor:['機動','協同','天時']}
 });
@@ -653,6 +655,11 @@ function scaledProcChance(listed,dependencyValue){
 }
 const percentRate=new Intl.NumberFormat('ja-JP',{style:'percent',maximumFractionDigits:2});
 
+// Report-calibrated local approximations, not shared dependency curves.
+const deepDebuff=intelligence=>Math.min(.95,.30+.000281*Math.max(0,intelligence));
+const takabouBonus=(intelligence,level)=>.01*level*(1+Math.max(0,intelligence-110)/525);
+const outgoingReportScale=(teaching,deep,wisdom)=>Math.max(0,1+teaching-deep-wisdom);
+
 function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru']){
   const troops=Array(6).fill(MAX_TROOPS), turns=[];
   const rankEffects=fighters.map(f=>rankBonus(f.rank));
@@ -660,6 +667,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const major=(i,k)=>doctrines[i].major===k, minor=(i,k)=>doctrines[i].minor[k]??0;
   const chainStacks=Array(6).fill(0), nerveUntil=Array(6).fill(0), sealImmune=Array(6).fill(0);
   const supportUp=Array(6).fill(0), echigoCount=Array(6).fill(0);
+  const openingDeep=Array(6).fill(0), openingTakabou=Array(6).fill(0);
   const status=Array.from({length:6},()=>new Map()), rests=Array(6).fill(null), acted=new Set();
   const commands=new Map(), delayedFlanks=Array(6).fill(0), comboExpiry=Array(6).fill(0);
   const tauntTargets=Array(6).fill(null);
@@ -740,9 +748,10 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const troopScale=side(i)===side(j)?1:troopDamageScale(unitTypes[side(i)],unitTypes[side(j)]);
     const phase=liveSkills[label]?.phase,isPursuit=phase==='pursuit';
     const highest=i=>enemy(i).sort((a,b)=>troops[b]-troops[a]||a-b)[0];
-    const teachingUp=.01*minor(i,'鬼気')-.02*minor(i,'天時')+supportUp[i]
+    const chainApplied=isPursuit&&major(i,'兵勢連鎖') ? .05*(1+chainStacks[i]) : 0;
+    const teachingUp=.01*minor(i,'鬼気')-.02*minor(i,'天時')+supportUp[i]+(isStrategy?openingTakabou[i]:0)
       +(type==='normal' ? .03*minor(i,'剛力'):0)+(phase==='active' ? .0125*minor(i,'神算'):0)
-      +(isPursuit?((major(i,'兵勢連鎖') ? .05*(1+chainStacks[i]):0)-.02*minor(i,'活路')):0)
+      +chainApplied-(isPursuit ? .02*minor(i,'活路'):0)
       +(major(i,'破陣の勢い')&&j===highest(i) ? .06:0);
     const teachingDown=.02*minor(j,'天時')+(isStrategy ? .018*minor(j,'才気'):.01*minor(j,'俊才'))
       +(nerveUntil[j]>=turn ? .03*minor(j,'胆力'):0);
@@ -754,11 +763,13 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const guard=turn<=3?wisdom[j]:null;
     const wisdomDown=guard?(isStrategy?guard.strategy:guard.physical):0;
     const wisdomOut=turn<=3&&wisdom[i]?.out ? .05 : 0;
-    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*(1-wisdomOut)*(1+teachingUp)*(1-teachingDown)));
+    const deepDown=turn<=3?openingDeep[i]:0;
+    const reportScale=outgoingReportScale(teachingUp,deepDown,wisdomOut);
+    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*reportScale*(1-teachingDown)));
     const sharing=turn===1&&shareFirstTurn[side(j)]&&hit>0?allies(j).filter(k=>k!==j):[];
     const split=sharing.length?Math.round(hit*.30):0;
     const details={troopScale, ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
-      ...(teachingUp?{teachingUp}:{}),...(teachingDown?{teachingDown}:{}),
+      ...(teachingUp?{teachingUp}:{}),...(teachingDown?{teachingDown}:{}),...(chainApplied?{chainApplied}:{}),...(deepDown?{deepDown}:{}),
       ...(windUp?{windUp}:{}),...(mountainDown?{mountainDown}:{}),...(tauntReduction?{tauntReduction}:{}),
       ...(wisdomDown?{wisdomDown}:{}),...(wisdomOut?{wisdomOut}:{}),
       ...(type==='normal'?{}:{baseRate:listedRate,skillRate:rate}),label:type==='normal'?'通常攻撃':label+(isStrategy?'・計略':'・兵刃')};
@@ -896,11 +907,18 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
     }
     for(const n of buckets[i].pursuit){
-      if(!alive(j)||done)break;
+      if(done)break;
+      if(!alive(j)&&n!=='乗勝追撃')continue;
       const chance=procChance(i,n);
       if(minor(i,'活路'))note(who(i)+' の「活路」：'+n+'の発動率 '+percentRate.format(chance));
       if(rng()>=chance)continue;
       note(who(i)+' の「'+n+'」発動',true);
+      if(n==='乗勝追撃'){
+        for(const k of enemy(i)){
+          if(done)break;
+          deal(i,k,'physical',1.36,n);
+        }
+      }
       if(n==='越後二天'){
         const k=status[i].has('lure')||status[i].has('confusion')?target(i,'skill'):j;
         if(k!=null){
@@ -1068,7 +1086,21 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
       note(who(i)+' の「鉄砲僧兵」発動：全員の知略・統率＋'+statDisplay.format(bonus),true);
     }
-    for(const i of ids)if(has(i,'知者楽水'))castWisdom(i);
+    for(const i of ids){
+      const points=minor(i,'多謀');
+      if(points){
+        openingTakabou[i]=takabouBonus(attr(i,'intelligence'),points);
+        note(who(i)+' の「多謀」：計略与ダメージ＋'+percentRate.format(openingTakabou[i]));
+      }
+      if(has(i,'知者楽水'))castWisdom(i);
+      if(has(i,'深慮遠謀')){
+        const reduction=deepDebuff(attr(i,'intelligence'));
+        for(const k of sampleTargets(enemy(i),2,0)){
+          openingDeep[k]=reduction;
+          note(who(i)+' の「深慮遠謀」：'+who(k)+' の兵刃・計略与ダメージ−'+percentRate.format(reduction)+'（第3ターンまで）',true);
+        }
+      }
+    }
   }
 
   // Do not mutate caller-owned stats; temporary boosts belong only to this battle.
@@ -1213,7 +1245,7 @@ function renderLog(record){
     for(const e of events){
       const li=document.createElement('li');
       if(e.message!=null){li.textContent=e.message;if(e.important)li.className='defeat';list.append(li);continue;}
-      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'');
+      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'');
       if(e.left===0){li.className='defeat';li.textContent+=(e.target===0||e.target===3?'｜大将撃破':'｜兵力0');}
       list.append(li);
     }
