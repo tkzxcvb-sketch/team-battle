@@ -461,15 +461,19 @@ const tacticStatus=name=>OUTSIDE_BATTLE.has(name)?'戦闘対象外':PARTIAL_RECI
 
 
 const DOCTRINES=Object.freeze({
-  '武略':{major:['兵勢連鎖','冷静沈着'],minor:['剛力','豪勇','突貫','胆力','活路']},
-  '機略':{major:['破陣の勢い'],minor:['神算','鬼気','多謀']},
-  '陣立':{major:['生々流転'],minor:['才気','俊才']},
-  '臨戦':{major:['達人大観'],minor:['機動','協同','天時']}
+  '武略':{major:["兵勢連鎖","冷静沈着","当意即妙","智勇兼備","舟中敵国","表裏一体"],minor:['剛力','豪勇','突貫','胆力','活路']},
+  '機略':{major:["破陣の勢い","臨機応変","離間の計","七転八起","詭計百出","軍律擾乱"],minor:['神算','鬼気','多謀']},
+  '陣立':{major:["生々流転","先陣誘導","陽動の策","勇猛果敢","右往左往","返り討ちの計","気勢崩し"],minor:['才気','俊才']},
+  '臨戦':{major:["達人大観","手当の心得","搦手の策","鼓舞激励","脱兎の如し","心頭滅却","殿軍救護"],minor:['機動','協同','天時']}
 });
+// Three eligible majors per school where the individual profile supplies a complete list.
+const DOCTRINE_MAJOR_BY_WARLORD=Object.freeze({"上杉謙信":{"武略":["舟中敵国","当意即妙","冷静沈着"],"陣立":["陽動の策","気勢崩し","生々流転"],"機略":["離間の計","軍律擾乱","破陣の勢い"],"臨戦":["心頭滅却","手当の心得","脱兎の如し"]},"宇佐美定満":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["搦手の策","達人大観","手当の心得"]},"武田信玄":{"武略":["当意即妙","智勇兼備","表裏一体"],"陣立":["陽動の策","気勢崩し","生々流転"],"機略":["臨機応変","軍律擾乱","離間の計"],"臨戦":["搦手の策","心頭滅却","達人大観"]},"馬場信春":{"武略":["舟中敵国","智勇兼備","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","気勢崩し"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["殿軍救護","搦手の策","達人大観"]},"山本勘助":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["右往左往","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"お初":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"お江":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["右往左往","返り討ちの計","生々流転"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["搦手の策","達人大観","手当の心得"]},"ねね":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["破陣の勢い","詭計百出","離間の計"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"今川義元":{"武略":["当意即妙","冷静沈着","兵勢連鎖"],"陣立":["気勢崩し","返り討ちの計","生々流転"],"機略":["臨機応変","軍律擾乱","離間の計"],"臨戦":["心頭滅却","達人大観","脱兎の如し"]},"仙桃院":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["搦手の策","達人大観","手当の心得"]},"伊達晴宗":{"武略":["舟中敵国","冷静沈着","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"佐久間信盛":{"武略":["舟中敵国","智勇兼備","当意即妙"],"陣立":["右往左往","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["殿軍救護","心頭滅却","搦手の策"]},"内藤昌豊":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["七転八起","離間の計","臨機応変"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"前田利家":{"武略":["舟中敵国","冷静沈着","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"前田慶次":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"加藤清正":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"北条氏康":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["破陣の勢い","軍律擾乱","臨機応変"],"臨戦":["搦手の策","達人大観","手当の心得"]},"北条綱成":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["七転八起","破陣の勢い","臨機応変"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"十河一存":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["右往左往","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"大内義隆":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["搦手の策","達人大観","手当の心得"]},"大祝鶴":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"太田資正":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"妻木熙子":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"宮部継潤":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["返り討ちの計","生々流転","気勢崩し"],"機略":["七転八起","詭計百出","臨機応変"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"寿桂尼":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["搦手の策","達人大観","手当の心得"]},"小島弥太郎":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"山県昌景":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["生々流転","勇猛果敢","返り討ちの計"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","脱兎の如し","手当の心得"]},"帰蝶":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["右往左往","返り討ちの計","生々流転"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["脱兎の如し","搦手の策","手当の心得"]},"徳川家康":{"武略":["表裏一体","当意即妙","冷静沈着"],"陣立":["陽動の策","気勢崩し","生々流転"],"機略":["臨機応変","軍律擾乱","離間の計"],"臨戦":["手当の心得","達人大観","搦手の策"]},"成田甲斐":{"武略":["兵勢連鎖","冷静沈着","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"明智光秀":{"武略":["表裏一体","当意即妙","冷静沈着"],"陣立":["気勢崩し","返り討ちの計","生々流転"],"機略":["離間の計","詭計百出","破陣の勢い"],"臨戦":["搦手の策","心頭滅却","達人大観"]},"本多忠勝":{"武略":["兵勢連鎖","舟中敵国","智勇兼備"],"陣立":["先陣誘導","勇猛果敢","気勢崩し"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"本多正信":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"本願寺顕如":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["返り討ちの計","生々流転","気勢崩し"],"機略":["破陣の勢い","詭計百出","軍律擾乱"],"臨戦":["搦手の策","達人大観","手当の心得"]},"松永久秀":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["返り討ちの計","生々流転","気勢崩し"],"機略":["七転八起","詭計百出","臨機応変"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"柴田勝家":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","臨機応変"],"臨戦":["脱兎の如し","達人大観","手当の心得"]},"榊原康政":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"毛利元就":{"武略":["表裏一体","当意即妙","冷静沈着"],"陣立":["気勢崩し","返り討ちの計","生々流転"],"機略":["詭計百出","破陣の勢い","離間の計"],"臨戦":["手当の心得","鼓舞激励","達人大観"]},"毛利隆元":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["破陣の勢い","軍律擾乱","臨機応変"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"相馬盛胤":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["搦手の策","達人大観","手当の心得"]},"福島正則":{"武略":["舟中敵国","冷静沈着","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"立花道雪":{"武略":["兵勢連鎖","冷静沈着","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","搦手の策"]},"竹中半兵衛":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["返り討ちの計","生々流転","気勢崩し"],"機略":["七転八起","離間の計","臨機応変"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"織田信長":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["生々流転","気勢崩し","陽動の策"],"機略":["離間の計","軍律擾乱","臨機応変"],"臨戦":["達人大観","鼓舞激励","手当の心得"]},"豊臣秀吉":{"武略":["表裏一体","当意即妙","冷静沈着"],"陣立":["陽動の策","気勢崩し","生々流転"],"機略":["臨機応変","軍律擾乱","離間の計"],"臨戦":["手当の心得","鼓舞激励","達人大観"]},"酒井忠次":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","達人大観"]},"長宗我部元親":{"武略":["舟中敵国","当意即妙","兵勢連鎖"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["臨機応変","軍律擾乱","離間の計"],"臨戦":["手当の心得","達人大観","搦手の策"]},"飯富虎昌":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["右往左往","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["心頭滅却","搦手の策","達人大観"]},"高橋紹運":{"武略":["兵勢連鎖","舟中敵国","当意即妙"],"陣立":["勇猛果敢","返り討ちの計","生々流転"],"機略":["破陣の勢い","離間の計","軍律擾乱"],"臨戦":["脱兎の如し","心頭滅却","手当の心得"]},"黒田官兵衛":{"武略":["冷静沈着","当意即妙","表裏一体"],"陣立":["返り討ちの計","生々流転","気勢崩し"],"機略":["破陣の勢い","詭計百出","離間の計"],"臨戦":["心頭滅却","搦手の策","達人大観"]}});
+const DOCTRINE_MAJOR_HINTS=Object.freeze({"手当の心得":"戦法で兵力最低の味方を回復すると、その味方の被ダメージ−6%（1ターン）。","搦手の策":"制御を付与すると60%で対象の被ダメージ＋8%（2ターン）。","達人大観":"4ターン目、友軍1人の弱体化を最大2つ解除。","先陣誘導":"3ターン目までは通常攻撃の対象になりやすい（仮の重み）。","陽動の策":"4ターン目から単体戦法の対象になりやすい（仮の重み）。","七転八起":"固有の準備を制御で中断された後、70%で次の発動時の準備を省略（試作）。"});
+const doctrineMajorChoices=(name,school)=>DOCTRINE_MAJOR_BY_WARLORD[name]?.[school]??DOCTRINES[school]?.major??[];
 const DOCTRINE_BUDGET=5;
-function readDoctrine(value){
+function readDoctrine(value,warlord){
   const school=Object.hasOwn(DOCTRINES,value?.school)?value.school:'';
-  const c=DOCTRINES[school],major=c?.major.includes(value?.major)?value.major:'';
+  const c=DOCTRINES[school],major=doctrineMajorChoices(warlord,school).includes(value?.major)?value.major:'';
   const minor={};let left=DOCTRINE_BUDGET;
   for(const name of c?.minor??[]){
     const level=value?.minor?.[name];
@@ -693,7 +697,7 @@ try{
     const entry=saved[t]?.[i];
     if(entry?.name!==name)return newAllocation(name);
     const rank=readRank(entry.rank);
-    return {name,rank,points:readPoints(entry.points,rank,name),doctrine:readDoctrine(entry.doctrine)};
+    return {name,rank,points:readPoints(entry.points,rank,name),doctrine:readDoctrine(entry.doctrine,name)};
   }));
 }catch{}
 function savePoints(){
@@ -824,7 +828,7 @@ function refreshEquipmentValidity(){
 
 function doctrineUI(t,i,slot){
   const box=document.createElement('fieldset');box.className='points-editor';
-  const legend=document.createElement('legend');legend.textContent='兵学（戦報に出た項目から試作）';
+  const legend=document.createElement('legend');legend.textContent='兵学（奇は武将別・試作）';
   const choose=(key,title)=>{
     const label=document.createElement('label'),sel=document.createElement('select');
     sel.id='doctrine-'+slot+'-'+key;label.htmlFor=sel.id;label.textContent=title;
@@ -833,21 +837,25 @@ function doctrineUI(t,i,slot){
   const [schoolLabel,school]=choose('school','系統'),[majorLabel,major]=choose('major','兵学・奇');
   const minorBox=document.createElement('div');minorBox.className='point-grid';
   const remain=document.createElement('div');remain.className='point-remain';remain.setAttribute('role','status');
-  const settings=document.createElement('div');settings.append(majorLabel,major,minorBox,remain);
+  const majorHint=document.createElement('div');majorHint.className='point-preview';majorHint.setAttribute('aria-live','polite');
+  const settings=document.createElement('div');settings.append(majorLabel,major,majorHint,minorBox,remain);
   const minor={};
   school.add(new Option('兵学なし',''));school.value='';
   for(const k of Object.keys(DOCTRINES))school.add(new Option(k,k));
   school.addEventListener('change',()=>{
-    allocations[t][i].doctrine=readDoctrine({school:school.value});sync();savePoints();
+    allocations[t][i].doctrine=readDoctrine({school:school.value},allocations[t][i].name);sync();savePoints();
   });
   major.addEventListener('change',()=>{
-    const d=allocations[t][i].doctrine;d.major=major.value;savePoints();
+    const a=allocations[t][i];a.doctrine=readDoctrine({...a.doctrine,major:major.value},a.name);sync();savePoints();
   });
   function sync(){
-    const d=allocations[t][i].doctrine,c=DOCTRINES[d.school];
+    const a=allocations[t][i],d=a.doctrine,c=DOCTRINES[d.school];
     school.value=d.school;settings.hidden=!c;
-    major.replaceChildren(new Option('選択なし',''),...(c?.major??[]).map(k=>new Option(k,k)));
+    major.replaceChildren(new Option('選択なし',''),...doctrineMajorChoices(a.name,d.school).map(k=>new Option(k,k)));
     major.value=d.major;
+    const provisional=c&&!DOCTRINE_MAJOR_BY_WARLORD[a.name]?.[d.school];
+    const hint=DOCTRINE_MAJOR_HINTS[d.major]??'';
+    majorHint.textContent=[provisional?'この武将の候補は未確認。系統の候補を仮表示しています。':'',hint].filter(Boolean).join(' ');
     if(Object.keys(minor).join(',')!==(c?.minor??[]).join(',')){
       minorBox.replaceChildren();for(const k of Object.keys(minor))delete minor[k];
       for(const k of c?.minor??[]){
@@ -1027,7 +1035,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const genbouDodge=Array(6).fill(false),genbouGrants=new Map();
   const dealtThisTurn=Array(6).fill(false),receivedNormal=Array(6).fill(false),dragonGuard=Array(6).fill(false);
   const princessHits=Array(6).fill(0);
-  const doctrines=fighters.map(f=>readDoctrine(f.doctrine));
+  const doctrines=fighters.map(f=>readDoctrine(f.doctrine,f.name));
   const major=(i,k)=>doctrines[i].major===k, minor=(i,k)=>doctrines[i].minor[k]??0;
   const chainStacks=Array(6).fill(0), nerveUntil=Array(6).fill(0), sealImmune=Array(6).fill(0);
   const supportUp=Array(6).fill(0), echigoCount=Array(6).fill(0);
@@ -1096,8 +1104,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const choices=enemy(i);
     if(mode==='normal'&&extra(i,'targetLowGuard'))by='leadership';
     if(by){const values=choices.map(j=>attr(j,by));return pick(choices.filter((_,j)=>values[j]===Math.min(...values)));}
-    if(mode==='normal'&&choices.some(j=>mods[j].normalTarget)){
-      const weights=choices.map(j=>1+mods[j].normalTarget);
+    const weights=choices.map(j=>1+(mode==='normal'?mods[j].normalTarget:0)+(mode==='normal'&&turn<=3&&major(j,'先陣誘導')?.50:0)+(mode==='skill'&&turn>=4&&major(j,'陽動の策')?.50:0));
+    if(weights.some(w=>w!==1)){
       let roll=rng()*weights.reduce((x,y)=>x+y,0);
       return choices[weights.findIndex(w=>(roll-=w)<0)]??choices.at(-1);
     }
@@ -1116,13 +1124,16 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(turn===1&&firstShield[j]&&rng()<.30){firstShield[j]=0;note(who(j)+' の「上下一心」：'+STATUS_LABEL[type]+'を無効');return;}
     }
     if(details.type&&dotKinds.includes(type)){
+      if(major(i,'詭計百出'))details={...details,rate:details.rate*1.18};
       const advisor=tacticOwner(i,'内助の賢');
       if(advisor!=null&&advisor!==i&&rng()<scaledProcChance(.50,attr(advisor,'intelligence')))duration++;
     }
     const expires=turn+duration-1+(acted.has(j)?1:0);
     const old=status[j].get(type);
-    if(!old||expires>=old.expires)status[j].set(type,{source:i,expires,...details});
+    const accepted=!old||expires>=old.expires;
+    if(accepted)status[j].set(type,{source:i,expires,...details});
     note((label?who(i)+' の「'+label+'」で ':'')+who(j)+' に'+STATUS_LABEL[type]+'（'+duration+'ターン）');
+    if(accepted&&CONTROL_TRAITS.has(type))doctrineControl(i,j,type);
   }
 
   function chooseRecipe(i,kind,last=null){
@@ -1554,6 +1565,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
     }
     const isActive=liveSkills[n]?.phase==='active';
+    if(isActive&&!prepared[i].has(n)&&major(i,'離間の計')){
+      for(const k of ['leechPhysical','leechStrategy'])effect(i,i,k,.0125,9,'兵学・離間の計',4);
+    }
     if(isActive&&has(i,'槍の又左')){
       const n=bump(i,'槍の又左')+1;
       if(rng()<.90){
@@ -1679,7 +1693,13 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       ...(type==='normal'?{}:{baseRate:listedRate,skillRate:rate}),label:type==='normal'||kind==='normal'?'通常攻撃':label+(isStrategy?'・計略':'・兵刃')};
     const loss=takeDamage(i,j,hit-split,details);
     if(hit>0)dealtThisTurn[i]=true;
-    if((type==='normal'||kind==='normal')&&loss>0)receivedNormal[j]=true;
+    if((type==='normal'||kind==='normal')&&loss>0){
+      receivedNormal[j]=true;
+      if(side(i)!==side(j)&&major(j,'気勢崩し')&&rng()<.50){
+        apply(j,i,'braveryDown',1,{amount:18},'兵学・気勢崩し');
+        apply(j,i,'intelligenceDown',1,{amount:18},'兵学・気勢崩し');
+      }
+    }
     // A shared hit is one event. Settle the shares without applying a second set of modifiers.
     const shareLosses=[];
     if(split)sharing.forEach((k,n)=>{
@@ -1766,9 +1786,20 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   function restore(i,j,raw,label,rankHeal=0){
     if(j==null||!alive(j)||done)return;
     if(raw<=0&&label==='戦法吸収')return;
+    const wasLowest=troops[j]===troops[byLowestTroops(i)[0]];
     const amt=Math.min(raw,wounded[j]);wounded[j]-=amt;troops[j]+=amt;
     note(who(i)+' の'+label+' → '+who(j)+'：'+fmt(amt)+'回復（残り '+fmt(troops[j])+'）'+(rankHeal?'｜ランク回復＋'+percentRate.format(rankHeal):''));
     if(amt>0&&!label.startsWith('兵学・')){
+      if(side(i)===side(j)&&label!=='戦法吸収'){
+        if(major(i,'手当の心得')&&wasLowest){
+          effect(i,j,'in',.06,1,'兵学・手当の心得');
+          note(who(i)+' の「手当の心得」：'+who(j)+' の被ダメージ−6%');
+        }
+        if(i!==j&&major(i,'鼓舞激励')){
+          effect(i,j,'out',.04,1,'兵学・鼓舞激励');
+          note(who(i)+' の「鼓舞激励」：'+who(j)+' の与ダメージ＋4%');
+        }
+      }
       if(allies(j).some(k=>has(k,'比翼連理')))savedHealing[side(j)]+=amt*.75;
       if(has(j,'水の如し')&&!receivedHeal[j]){receivedHeal[j]=true;gainWaterStack(j);}
     }
@@ -1935,6 +1966,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(shot&&(counts[i].get('薩摩射撃')??-1)>=turn-1)return;
     if(shot)counts[i].set('薩摩射撃',turn);
     const connected=deal(i,j,shot?'strategy':'normal',shot||1,'通常攻撃',1,'normal');
+    if(!done&&alive(i)&&major(i,'当意即妙')&&rng()<(counts[i].get('兵学・当意即妙')===turn?.25:.50)){
+      counts[i].set('兵学・当意即妙',turn);recover(i,i,.60,'兵学・当意即妙',null);
+    }
     const sanada=liveEffects(i,'sanadaMark')[0];
     if(sanada){consumeEffect(i,sanada);if(alive(sanada.source)&&!done){
       if(side(i)===side(j))recover(sanada.source,j,.90,'表裏比興');
@@ -2113,11 +2147,48 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
     }
   }
+  function doctrineControl(i,j,type){
+    if(i!==j&&side(i)!==side(j)){
+      if(major(i,'右往左往')){
+        effect(i,j,'out',-.08,2,'兵学・右往左往');
+        note(who(i)+' の「右往左往」：'+who(j)+' の与ダメージ−8%');
+      }
+      if(major(i,'搦手の策')&&rng()<.60){
+        effect(i,j,'in',-.08,2,'兵学・搦手の策');
+        note(who(i)+' の「搦手の策」：'+who(j)+' の被ダメージ＋8%');
+      }
+      if(major(i,'軍律擾乱')&&rng()<.60){
+        for(const [key,stat] of [['guardDown','leadership'],['intelligenceDown','intelligence']])
+          apply(i,j,key,2,{amount:opening[j][stat]*.08},'兵学・軍律擾乱');
+      }
+      if(major(j,'返り討ちの計')&&(counts[j].get('兵学・返り討ち')??0)<3&&rng()<.90){
+        bump(j,'兵学・返り討ち');
+        const k=pick(enemy(j));
+        if(k!=null)deal(j,k,attr(j,'bravery')>=attr(j,'intelligence')?'physical':'strategy',.85,'兵学・返り討ちの計',1,'echo');
+      }
+    }
+  }
+  function doctrineInterrupted(i){
+    if(!major(i,'七転八起'))return;
+    const native=fighters[i].skills?.[0];
+    if(!prepared[i].has(native))return;
+    prepared[i].delete(native);
+    if(rng()<.70){
+      counts[i].set('七転八起',1);
+      note(who(i)+' の「七転八起」：次回の固有戦法で準備を省略',true);
+    }
+  }
   function prepareDoctrines(){
     for(const i of ids){
       const d=doctrines[i];if(!d.school)continue;
       const selected=[d.major,...Object.entries(d.minor).map(([k,v])=>k+['','Ⅰ','Ⅱ'][v])].filter(Boolean);
       note(who(i)+' の兵学「'+d.school+'」'+(selected.length?'：'+selected.join('、'):''),true);
+      if(major(i,'勇猛果敢'))effect(i,i,'strategyIn',scaledSkillRate(.08,attr(i,'bravery')),9,'兵学・勇猛果敢');
+      if(major(i,'脱兎の如し'))effect(i,i,'in',scaledSkillRate(.03,attr(i,'speed')),9,'兵学・脱兎の如し');
+      if(major(i,'殿軍救護')){
+        effect(i,i,'in',-.10,9,'兵学・殿軍救護');
+        for(const j of allies(i).filter(j=>j!==i))effect(i,j,'out',.04,9,'兵学・殿軍救護');
+      }
       if(minor(i,'機動')){
         fighters[i].boosts.speed=10*minor(i,'機動');
         note(who(i)+' の「機動」：速度＋'+fighters[i].boosts.speed);
@@ -2133,6 +2204,13 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   }
   function doctrineBeforeAction(i){
     if(nerveUntil[i]===turn)nerveUntil[i]=0;
+    if(major(i,'表裏一体')&&rng()<scaledProcChance(.10,attr(i,'intelligence')))grantCombo(i,i);
+    if(major(i,'舟中敵国')&&rng()<.50)effect(i,i,'leechPhysical',.06,1,'兵学・舟中敵国');
+    if(major(i,'智勇兼備')&&!counts[i].get('兵学・智勇')&&rng()<.75){
+      counts[i].set('兵学・智勇',1);effect(i,i,'intelligence',attr(i,'bravery')*.08,9,'兵学・智勇兼備');
+      note(who(i)+' の「智勇兼備」：知略が上昇');
+    }
+    if(turn===3&&major(i,'心頭滅却'))cleanse(i,1);
     if(major(i,'生々流転')&&rng()<.40)recover(i,i,.50,'兵学・生々流転',null);
     if(turn===4&&major(i,'達人大観')){
       const j=pick(allies(i).filter(k=>k!==i));
@@ -2242,9 +2320,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       actionHealing(i);
       if(has(i,'水の如し'))waterBeforeAction(i);
       if(done)break;
-      if(status[i].has('paralysis')&&!extra(i,'insight')&&rng()<.30){note(who(i)+' は麻痺で行動できない');continue;}
-      if(status[i].has('stun')){note(who(i)+' は威圧で行動できない');continue;}
-      if(status[i].has('silence')&&buckets[i].active.length)note(who(i)+' は無策で能動戦法を発動できない');
+      if(status[i].has('paralysis')&&!extra(i,'insight')&&rng()<.30){doctrineInterrupted(i);note(who(i)+' は麻痺で行動できない');continue;}
+      if(status[i].has('stun')){doctrineInterrupted(i);note(who(i)+' は威圧で行動できない');continue;}
+      if(status[i].has('silence')&&buckets[i].active.length){doctrineInterrupted(i);note(who(i)+' は無策で能動戦法を発動できない');}
       else for(const n of buckets[i].active){
         if(done||!alive(i))break;
         const row=CATALOG_TACTICS[n];
@@ -2263,7 +2341,10 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         if(rng()<chance){
           if(blockActive(i,n)){if(done||!alive(i))break;continue;}
           if(row?.prepare){
-            const skip=n===fighters[i].skills?.[0]&&has(i,'運勝の鼻')&&rng()<.75;
+            const retry=n===fighters[i].skills?.[0]&&counts[i].get('七転八起');
+            if(retry)counts[i].delete('七転八起');
+            const skip=retry||(n===fighters[i].skills?.[0]&&has(i,'運勝の鼻')&&rng()<.75);
+            if(major(i,'臨機応変')&&rng()<.40)effect(i,i,'priority',1,skip?1:2,'兵学・臨機応変');
             if(!skip){
               prepared[i].set(n,turn+row.prepare);note(who(i)+' が「'+n+'」の準備を開始',true);
               if(n===fighters[i].skills?.[0]&&has(i,'疑心暗鬼'))effect(i,i,'intelligence',scaledSkillRate(30,attr(i,'intelligence')),2,'疑心暗鬼');
@@ -2438,7 +2519,7 @@ $('play').onclick=()=>{
   saveTactics();savePoints();
   const pointAllocations=allocations.map(team=>team.map(x=>({...x.points})));
   const warlordRanks=allocations.map(team=>team.map(x=>x.rank));
-  const warlordDoctrines=allocations.map(team=>team.map(x=>readDoctrine(x.doctrine)));
+  const warlordDoctrines=allocations.map(team=>team.map(x=>readDoctrine(x.doctrine,x.name)));
   const snapshots=[tacticsSnapshot(0),tacticsSnapshot(1)];
   const selected=snapshots.flat();
   const unitTypes=teamTroopTypes.slice(),unitLevels=teamTroopLevels.slice();
