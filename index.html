@@ -1038,6 +1038,15 @@ function onLineupChange(){
 
 const MAX_TROOPS=10000, TURN_LIMIT=8, MIN_HIT=100, MAX_HIT=1300;
 const LEGACY_STRATEGY_MODEL=Object.freeze({attackPivot:45,defenseScale:1100});
+// Local approximation until same-target logs with different stored healing are available.
+const HIYOKU_MODEL=Object.freeze({evenBase:414,statGap:.45,spread:.10,dependency:.00025,healPivot:3000,maxHealBonus:.35});
+function hiyokuBase(attack,defense,troops,roll){
+  return clampBaseHit((HIYOKU_MODEL.evenBase+HIYOKU_MODEL.statGap*(attack-defense))*damageTroopFactor(troops)*(1+HIYOKU_MODEL.spread*(2*roll-1)));
+}
+function hiyokuRate(listed,intelligence,stored){
+  const healBonus=HIYOKU_MODEL.maxHealBonus*Math.min(1,Math.max(0,stored)/HIYOKU_MODEL.healPivot);
+  return listed*(1+Math.max(0,intelligence)*HIYOKU_MODEL.dependency)*(1+healBonus);
+}
 const DAMAGE_MODEL=Object.freeze({physicalEvenBase:545,physicalStatGap:1.37,physicalRandomSpread:0.10,troopPower:0.85,troopBonusFloor:0.12});
 const fmt=n=>n.toLocaleString('ja-JP');
 function damageTroopFactor(troops){
@@ -1069,8 +1078,7 @@ const DEPENDENT_SKILL_DAMAGE=Object.freeze({
   '風林火山・林':{strategy:'intelligence'},
   '水の如し':{strategy:'intelligence'},
   '七十二の計':{strategy:'intelligence'},
-  '城盗り':{strategy:'intelligence'},
-  '比翼連理':{strategy:'intelligence'}
+  '城盗り':{strategy:'intelligence'}
 });
 function dependencyMultiplier(value){
   const stat=Number.isFinite(value)?Math.max(0,value):0;
@@ -1704,9 +1712,12 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(wall&&wall.name==='相模の獅子'&&commanderSkill(wall.source,wall.name))recover(wall.source,j,.40,wall.name);
     const isStrategy=type==='strategy',traitType=isStrategy?'strategy':'physical';
     const powerUser=i;
-    const value=rollDamage(attr(powerUser,isStrategy?'intelligence':'bravery'),attr(j,isStrategy?'intelligence':'leadership')*(1-Math.min(.90,extra(i,'pierce'))),troops[i],rng(),isStrategy);
+    const attack=attr(powerUser,isStrategy?'intelligence':'bravery');
+    const defense=attr(j,isStrategy?'intelligence':'leadership')*(1-Math.min(.90,extra(i,'pierce')));
+    const roll=rng(), hiyoku=label==='比翼連理'&&isStrategy;
+    const value=hiyoku?hiyokuBase(attack,defense,troops[i],roll):rollDamage(attack,defense,troops[i],roll,isStrategy);
     const statKey=DEPENDENT_SKILL_DAMAGE[label]?.[type];
-    const rate=scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
+    const rate=hiyoku?hiyokuRate(listedRate,attack,conditionScale):scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
     const has72=has(i,'七十二の計');
     const critChance=Math.min(1,(isStrategy?(has72 ? .50:0)+waterStacks[i]*.05+extra(i,'strategyCrit'):.02*minor(i,'豪勇')+extra(i,'crit'))+traitValue(i,'crit',traitType));
     const critical=critChance>0&&rng()<critChance;
@@ -2214,7 +2225,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       note(who(i)+' の「比翼連理」発動（'+who(n)+' の戦法）：回復の蓄積 '+fmt(Math.round(stored))+' を消費',true);
       for(const j of sampleTargets(enemy(i),1,.50)){
         if(done)break;
-        deal(i,j,'strategy',.92,'比翼連理',1+Math.min(1,stored/3000));
+        deal(i,j,'strategy',.92,'比翼連理',stored);
       }
     }
   }
