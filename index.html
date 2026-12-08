@@ -294,7 +294,10 @@ const liveSkills = Object.freeze({
   '恵風和雨':{phase:'command',rate:1},
   '越後二天':{phase:'pursuit',rate:.90},
   '乗勝追撃':{phase:'pursuit',rate:.30},
-  '深慮遠謀':{phase:'command',rate:1}
+  '深慮遠謀':{phase:'command',rate:1},
+  '軍神':{phase:'passive',rate:1},
+  '直諫敢行':{phase:'active',rate:.30},
+  '所領役帳':{phase:'active',rate:.35}
 });
 const SHINGEN_FLAGS=Object.freeze([
   {name:'風',stat:'speed'}, {name:'林',stat:'intelligence'},
@@ -761,7 +764,7 @@ function syncTacticsCard(t,i){
   const {box,summary,innate,gear}=equipControls[t][i],rec=equips[t][i],data=uniqueTactics[rec.name];
   syncEquipSummary(t,i);syncPointsCard(t,i);equipControls[t][i].doctrine.sync();
   if(data){
-    const link=document.createElement('a');link.href='https://www.sanguo-zhi.com'+data[1];link.textContent=data[0]+(supportedSkill(data[0])?'（試作対応）':'（未対応）');
+    const link=document.createElement('a');link.href='https://www.sanguo-zhi.com'+data[1];link.textContent=data[0]+(supportedSkill(data[0])?'（試作対応）':data[0]==='越後流軍学'?'（発動率のみ対応）':'（未対応）');
     innate.replaceChildren('固有：',link);
   }else innate.textContent='固有：未確認';
   for(const [j,sel] of gear.entries()){
@@ -867,7 +870,7 @@ const newWounds=loss=>Math.round(loss*.896);
 const woundAttrition=wounded=>Math.round(wounded*.10);
 
 // These are the commander bonuses already modeled, not every commander effect in the game.
-const MODELED_COMMANDER_SKILLS=new Set(['一心一徳','越後二天','風林火山','水の如し','知者楽水','千成瓢箪']);
+const MODELED_COMMANDER_SKILLS=new Set(['一心一徳','越後二天','風林火山','水の如し','知者楽水','千成瓢箪','軍神']);
 function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru']){
   const troops=Array(6).fill(MAX_TROOPS),wounded=Array(6).fill(0),turns=[];
   const rankEffects=fighters.map(f=>rankBonus(f.rank));
@@ -884,6 +887,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const chainStacks=Array(6).fill(0), nerveUntil=Array(6).fill(0), sealImmune=Array(6).fill(0);
   const supportUp=Array(6).fill(0), echigoCount=Array(6).fill(0);
   const openingDeep=Array(6).fill(0), openingTakabou=Array(6).fill(0);
+  const warGodStacks=Array(6).fill(0), counselGuards=Array.from({length:6},()=>[]), revival=Array(6).fill(null);
+  // Only the active-rate increase of 越後流軍学 is modeled here.
+  const activeSupport=fighters.map(f=>f.skills?.includes('越後流軍学') ? .20 : 0);
   const status=Array.from({length:6},()=>new Map()), rests=Array(6).fill(null), acted=new Set();
   const commands=new Map(), delayedFlanks=Array(6).fill(0), comboExpiry=Array(6).fill(0);
   const tauntTargets=Array(6).fill(null);
@@ -925,7 +931,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const procChance=(i,name)=>{
     const skill=liveSkills[name];
     const base=scaledProcChance(skill.rate,skill.rateDependsOn?attr(i,skill.rateDependsOn):null);
-    return Math.min(1,base+(skill.phase==='pursuit' ? .01*minor(i,'活路'):0)+(skill.phase==='active'&&name!==fighters[i].skills?.[0]&&!receivedNormal[i]?mods[i].active:0));
+    const support=skill.phase==='active'?activeSupport[i]*(name==='直諫敢行'&&turn<=2?2:1):0;
+    return Math.min(1,base+support+(skill.phase==='pursuit' ? .01*minor(i,'活路'):0)+(skill.phase==='active'&&name!==fighters[i].skills?.[0]&&!receivedNormal[i]?mods[i].active:0));
   };
   // In the prototype, confusion takes priority over forced targeting for single-target actions.
   function target(i,mode,by=null){
@@ -955,6 +962,26 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const old=status[j].get(type);
     if(!old||expires>=old.expires)status[j].set(type,{source:i,expires,...extra});
     note((label?who(i)+' の「'+label+'」で ':'')+who(j)+' に'+STATUS_LABEL[type]+'（'+duration+'ターン）');
+  }
+  function warGodBonus(i){
+    const bravery=attr(i,'bravery'), count=warGodStacks[i];
+    return count*.10*(1+.76*bravery/423)+(count===12?1.60*(1+.798*bravery/423):0);
+  }
+  function gainWarGod(i){
+    if(!alive(i)||warGodStacks[i]>=12)return;
+    warGodStacks[i]++;
+    note(who(i)+' の「軍神」：蓄力 '+warGodStacks[i]+'/12（通常攻撃＋'+percentRate.format(warGodBonus(i))+'）',true);
+  }
+  function signalWarGod(actor){
+    if(done)return;
+    for(const i of allies(actor)){
+      if(i===actor||!has(i,'軍神')||warGodStacks[i]>=12)continue;
+      if(rng()<Math.min(.99,.66+.24*attr(i,'bravery')/423))gainWarGod(i);
+    }
+  }
+  function triggerRevival(j,loss){
+    const buff=revival[j];
+    if(!done&&loss>0&&alive(j)&&buff&&buff.expires>=turn&&rng()<.50)recover(buff.source,j,.66,'所領役帳・回生');
   }
   function deal(i,j,type,listedRate,label,conditionScale=1){
     if(j==null||!alive(j)||done)return false;
@@ -1000,10 +1027,12 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const reportScale=outgoingReportScale(teachingUp,deepDown,wisdomOut,traitOut);
     const swordOut=trait(i,'剣豪')&&side(i)!==side(j)&&opening[j].bravery>=opening[i].bravery ? .09:0;
     const traitIn=traitValue(j,'in',traitType)+(trait(j,'剣豪')&&side(i)!==side(j)&&opening[i].bravery<opening[j].bravery ? .09:0)+(dragonGuard[j] ? .22:0);
-    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*reportScale*(1-teachingDown)*(1+swordOut)*Math.max(0,1-traitIn)));
+    const normalFocus=type==='normal'?warGodBonus(i):0;
+    const counselDown=Math.min(.95,counselGuards[j].filter(b=>b.expires>=turn).reduce((sum,b)=>sum+b.amount,0));
+    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*(reportScale+normalFocus)*(1-teachingDown)*(1-counselDown)*(1+swordOut)*Math.max(0,1-traitIn)));
     const sharing=shareStatus[j]&&hit>0?allies(j).filter(k=>k!==j):[];
     const split=sharing.length?Math.round(hit*.30):0;
-    const details={troopScale,...(split?{shared:split}:{}),...(swordOut?{swordOut}:{}), ...(traitOut?{traitOut}:{}),...(traitIn?{traitIn}:{}), ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
+    const details={troopScale,...(normalFocus?{normalFocus}:{}),...(counselDown?{counselDown}:{}),...(split?{shared:split}:{}),...(swordOut?{swordOut}:{}), ...(traitOut?{traitOut}:{}),...(traitIn?{traitIn}:{}), ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
       ...(teachingUp?{teachingUp}:{}),...(teachingDown?{teachingDown}:{}),...(chainApplied?{chainApplied}:{}),...(deepDown?{deepDown}:{}),
       ...(windUp?{windUp}:{}),...(mountainDown?{mountainDown}:{}),...(tauntReduction?{tauntReduction}:{}),
       ...(wisdomDown?{wisdomDown}:{}),...(wisdomOut?{wisdomOut}:{}),
@@ -1012,11 +1041,14 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(hit>0)dealtThisTurn[i]=true;
     if(type==='normal'&&loss>0)receivedNormal[j]=true;
     // A shared hit is one event. Settle the shares without applying a second set of modifiers.
+    const shareLosses=[];
     if(split)sharing.forEach((k,n)=>{
       const amount=Math.floor(split/sharing.length)+(n<split%sharing.length?1:0);
-      if(amount)takeDamage(i,k,amount,{label:'知者楽水・分担'});
+      if(amount)shareLosses.push([k,takeDamage(i,k,amount,{label:'知者楽水・分担'})]);
     });
     if(!alive(0)||!alive(3)){outcome=!alive(0)?'l':'w';done=true;return true;}
+    triggerRevival(j,loss);
+    for(const [k,n] of shareLosses)triggerRevival(k,n);
     if(!isStrategy&&loss>0&&trait(i,'姫城督')&&princessHits[i]<12&&++princessHits[i]%6===0){
       recover(i,byLowestTroops(i)[0],.98,'姫城督','bravery');
     }
@@ -1062,6 +1094,25 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     note(who(i)+' の「'+name+'」発動',true);
     let j;
     switch(name){
+      case '直諫敢行': {
+        const amount=Math.min(.95,scaledSkillRate(.24,attr(i,'intelligence')));
+        for(const k of sampleTargets(allies(i),2,0)){
+          const expires=turn+1+(k!==i&&acted.has(k)?1:0);
+          const stack=counselGuards[k].filter(b=>b.expires>=turn).sort((a,b)=>b.expires-a.expires);
+          counselGuards[k]=[{amount,expires},...stack].slice(0,2);
+          note(who(k)+' の「直諫敢行」：被ダメージ−'+percentRate.format(amount)+'（2ターン・'+counselGuards[k].length+'段）');
+        }
+        break;
+      }
+      case '所領役帳': {
+        recover(i,pick(allies(i).filter(k=>k!==i)),2.12,name);
+        const k=byLowestTroops(i)[0];
+        if(k!=null){
+          revival[k]={source:i,expires:turn+1+(k!==i&&acted.has(k)?1:0)};
+          note(who(k)+' に「所領役帳・回生」（2ターン）',true);
+        }
+        break;
+      }
       case '城盗り': {
         const current=attr(i,'intelligence')-(castleFocus[i]?.expires>=turn?castleFocus[i].amount:0);
         castleFocus[i]={amount:scaledSkillRate(33,current),expires:turn+1};
@@ -1140,7 +1191,14 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   }
   function strikeNormal(i){
     const j=target(i,'normal');
-    if(!deal(i,j,'normal',1,'通常攻撃')||done)return;
+    if(j==null)return;
+    const connected=deal(i,j,'normal',1,'通常攻撃');
+    if(warGodStacks[i]===12){
+      warGodStacks[i]=0;
+      note(who(i)+' の「軍神」：最大蓄力を消費');
+    }
+    if(!done)signalWarGod(i);
+    if(!connected||done)return;
     if(alive(j))for(const n of buckets[j].react){
       if(rng()<procChance(j,n)){ 
         note(who(j)+' の「'+n+'」反応',true);
@@ -1182,6 +1240,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         if(alive(j)&&!done)deal(i,j,'strategy',1.58,n,speedFactor);
       }
       if(done)break;
+      signalWarGod(i);
       if(major(i,'兵勢連鎖')&&chainStacks[i]<4){
         chainStacks[i]++;
         note(who(i)+' の「兵勢連鎖」：次の突撃から与ダメージ＋'+(1+chainStacks[i])*5+'％');
@@ -1403,6 +1462,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(!alive(i))continue;
       if(turn===2&&shareStatus[i]){shareStatus[i]=false;note(who(i)+' の「知者楽水・分担」が終了');}
       acted.add(i);dragonGuard[i]=false;
+      if(has(i,'軍神')&&commanderSkill(i,'軍神'))gainWarGod(i);
       doctrineBeforeAction(i);
       resolveDelayed(i);
       if(done)break;
@@ -1416,7 +1476,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(status[i].has('stun')){note(who(i)+' は威圧で行動できない');continue;}
       if(status[i].has('silence')&&buckets[i].active.length)note(who(i)+' は無策で能動戦法を発動できない');
       else for(const n of buckets[i].active){
-        if(rng()<procChance(i,n))cast(i,n);
+        const chance=procChance(i,n);
+        if(activeSupport[i]&&(n==='直諫敢行'||n==='所領役帳'))note(who(i)+' の「'+n+'」発動率 '+percentRate.format(chance)+'（越後流軍学込み）');
+        if(rng()<chance){cast(i,n);signalWarGod(i);}
         if(done)break;
       }
       if(done)break;
@@ -1519,7 +1581,7 @@ function renderLog(record){
     for(const e of events){
       const li=document.createElement('li');
       if(e.message!=null){li.textContent=e.message;if(e.important)li.className='defeat';list.append(li);continue;}
-      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'')+(e.traitOut?'｜武将特性 与＋'+percentRate.format(e.traitOut):'')+(e.traitIn?'｜武将特性 被−'+percentRate.format(e.traitIn):'')+(e.swordOut?'｜剣豪 与＋'+percentRate.format(e.swordOut):'')+(e.shared?'｜味方に'+fmt(e.shared)+'分担':'');
+      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'')+(e.traitOut?'｜武将特性 与＋'+percentRate.format(e.traitOut):'')+(e.traitIn?'｜武将特性 被−'+percentRate.format(e.traitIn):'')+(e.swordOut?'｜剣豪 与＋'+percentRate.format(e.swordOut):'')+(e.normalFocus?'｜軍神 ＋'+percentRate.format(e.normalFocus):'')+(e.counselDown?'｜直諫敢行 −'+percentRate.format(e.counselDown):'')+(e.shared?'｜味方に'+fmt(e.shared)+'分担':'');
       if(e.left===0){li.className='defeat';li.textContent+=(e.target===0||e.target===3?'｜大将撃破':'｜兵力0');}
       list.append(li);
     }
