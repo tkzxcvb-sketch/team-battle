@@ -29,6 +29,77 @@ const roster = [
   "竹中半兵衛", "織田信長", "豊臣秀吉", "酒井忠次", "鈴木佐大夫", "長宗我部元親", "飯富虎昌", "高橋紹運",
   "黒田官兵衛", "龍造寺隆信"
 ];
+// Sort the dropdown by the game's readings without changing IDs or default lineups.
+const warlordReadings=Object.freeze({
+  "明智光秀": "あけちみつひで",
+  "安宅冬康": "あたぎふゆやす",
+  "石川数正": "いしかわかずまさ",
+  "今川義元": "いまがわよしもと",
+  "上杉謙信": "うえすぎけんしん",
+  "宇佐美定満": "うさみさだみつ",
+  "大内義隆": "おおうちよしたか",
+  "太田資正": "おおたすけまさ",
+  "大祝鶴": "おおほうりつる",
+  "お江": "おごう",
+  "織田信長": "おだのぶなが",
+  "お初": "おはつ",
+  "飯富虎昌": "おぶとらまさ",
+  "柿崎景家": "かきざきかげいえ",
+  "加藤清正": "かとうきよまさ",
+  "上泉信綱": "かみいずみのぶつな",
+  "帰蝶": "きちょう",
+  "黒田官兵衛": "くろだかんべえ",
+  "小島弥太郎": "こじまやたろう",
+  "酒井忠次": "さかいただつぐ",
+  "榊原康政": "さかきばらやすまさ",
+  "佐久間信盛": "さくまのぶもり",
+  "佐竹義重": "さたけよししげ",
+  "真田昌幸": "さなだまさゆき",
+  "柴田勝家": "しばたかついえ",
+  "島津義久": "しまづよしひさ",
+  "寿桂尼": "じゅけいに",
+  "鈴木佐大夫": "すずきさだゆう",
+  "仙桃院": "せんとういん",
+  "相馬盛胤": "そうまもりたね",
+  "十河一存": "そごうかずまさ",
+  "高橋紹運": "たかはしじょううん",
+  "武田信玄": "たけだしんげん",
+  "竹中半兵衛": "たけなかはんべえ",
+  "立花誾千代": "たちばなぎんちよ",
+  "立花道雪": "たちばなどうせつ",
+  "伊達晴宗": "だてはるむね",
+  "伊達政宗": "だてまさむね",
+  "長宗我部元親": "ちょうそかべもとちか",
+  "妻木熙子": "つまきひろこ",
+  "徳川家康": "とくがわいえやす",
+  "豊臣秀吉": "とよとみひでよし",
+  "内藤昌豊": "ないとうまさとよ",
+  "長野業正": "ながのなりまさ",
+  "成田甲斐": "なりたかい",
+  "ねね": "ねね",
+  "馬場信春": "ばばのぶはる",
+  "福島正則": "ふくしままさのり",
+  "北条氏康": "ほうじょううじやす",
+  "北条綱成": "ほうじょうつなしげ",
+  "本多忠勝": "ほんだただかつ",
+  "本多正信": "ほんだまさのぶ",
+  "本願寺顕如": "ほんがんじけんにょ",
+  "前田慶次": "まえだけいじ",
+  "前田利家": "まえだとしいえ",
+  "まつ": "まつ",
+  "松永久秀": "まつながひさひで",
+  "宮部継潤": "みやべけいじゅん",
+  "三好実休": "みよしじっきゅう",
+  "毛利隆元": "もうりたかもと",
+  "毛利元就": "もうりもとなり",
+  "柳生宗厳": "やぎゅうむねよし",
+  "山県昌景": "やまがたまさかげ",
+  "山本勘助": "やまもとかんすけ",
+  "吉岡妙林": "よしおかみょうりん",
+  "龍造寺隆信": "りゅうぞうじたかのぶ"
+});
+const warlordCollator=new Intl.Collator('ja');
+const sortedRoster=roster.slice().sort((a,b)=>warlordCollator.compare(warlordReadings[a]??a,warlordReadings[b]??b)||warlordCollator.compare(a,b));
 const uniqueTactics = {
   "上杉謙信": ["軍神","/wiki/general/uesugikenshin/"],
   "柿崎景家": ["越後二天","/wiki/general/kakizakikageie/"],
@@ -394,7 +465,7 @@ const selectors=slots.map((names,t)=>{
     const label=document.createElement('label'), select=document.createElement('select');
     select.id='slot-'+slot;label.htmlFor=select.id;label.textContent=slot;
     select.setAttribute('aria-label','チーム '+names+'、'+slot+' の武将');
-    for(const name of roster)select.add(new Option(name,name));
+    for(const name of sortedRoster)select.add(new Option(name,name));
     select.value=picked[t][i];select.addEventListener('change',onLineupChange);
     const choice=document.createElement('div');choice.className='slot-choice';
     const identity=document.createElement('div');identity.className='identity';identity.id='identity-'+slot;
