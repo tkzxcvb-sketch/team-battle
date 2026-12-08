@@ -7,7 +7,7 @@
 <p id="lineupMessage" aria-live="polite"></p>
 </section><section class="panel equip-panel" aria-labelledby="equipTitle" data-feature-tactics="fixed-plus-two">
 <h2 id="equipTitle">武将の能力ポイント・装備戦法</h2><p class="roster-copy">武将名を開いて、4能力に合計50点まで振り分けられます。未使用のポイントがあっても対戦できます。</p>
-<p class="roster-copy">武将ごとにランクアップ0〜5と兵学を設定できます。固有戦法は固定。装備戦法は134種から1人につき2枠選べます。空欄でも対戦できます。「試作対応」の戦法のみ効果が出ます。「未対応」は装備・保存できますが戦闘には影響しません。</p>
+<p class="roster-copy">武将ごとにランクアップ0〜5と兵学を設定できます。ランク特性は自動で解放されます。兵種レベルは手動設定のままです。固有戦法は固定。装備戦法は134種から1人につき2枠選べます。空欄でも対戦できます。「試作対応」の戦法のみ効果が出ます。「未対応」は装備・保存できますが戦闘には影響しません。</p>
 <p class="roster-copy">同じチームの装備戦法6枠では、同じ戦法を1回だけ使用できます。別チームと固有戦法は重複チェックの対象外です。</p><p id="equipmentMessage" class="equip-conflict" role="status"></p><div class="pickgrid" id="equipment" data-equipment-rule="no-team-duplicates"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
 </section>
@@ -136,18 +136,17 @@ function saveLineup(){
 let affiliationByName=new Map();
 const identityControls=[[],[]],bonusControls=[];
 
-function teamSynergy(names,lookup=affiliationByName){
+function teamSynergy(names,lookup=affiliationByName,ranks=[]){
   if(!Array.isArray(names)||names.length!==3||new Set(names).size!==3)return null;
   const entries=names.map(name=>lookup.get(name));
   if(entries.some(e=>!e))return null;
   const members=entries.map(({name,faction,clan,clanId})=>({name,faction,clan,clanId,switchedFrom:null}));
-  const sanada=members.findIndex(m=>m.name==='真田昌幸');
-  if(sanada>=0){
-    const [x,y]=members.filter((_,i)=>i!==sanada);
-    if(x.faction===y.faction&&members[sanada].faction!==x.faction){
-      members[sanada].switchedFrom=members[sanada].faction;
-      members[sanada].faction=x.faction;
-    }
+  // Evaluate each faction switch against the same original affiliations.
+  const original=members.map(m=>m.faction);
+  for(const [i,m] of members.entries()){
+    if(m.name!=='真田昌幸'&&!unlockedTraits(m.name,ranks[i]).includes('古狸'))continue;
+    const [x,y]=original.filter((_,j)=>j!==i);
+    if(x===y&&m.faction!==x){m.switchedFrom=m.faction;m.faction=x;}
   }
   const factionMatch=members.every(m=>m.faction===members[0].faction);
   const clanMatch=members.every(m=>m.clanId===members[0].clanId);
@@ -333,6 +332,191 @@ function readDoctrine(value){
 }
 const doctrinePoints=d=>Object.values(d.minor).reduce((a,b)=>a+b,0);
 
+// S5 rank unlocks, independent of the manually selected troop level.
+const rankTraits=Object.freeze({"三矢家訓":["special"],
+"上下一心":["special"],
+"人は城":["stat",0.05,"team","leadership"],
+"先駆け":["special"],
+"剛猛Ⅱ":["normalTarget",0.5],
+"剛猛Ⅲ":["normalTarget",0.75],
+"剣豪":["special"],
+"勇烈":["pending"],
+"古狸":["special"],
+"善戦Ⅱ":["crit",0.028999999999999998,"self","all"],
+"器術Ⅱ":["unit"],
+"固守Ⅱ":["in",0.018000000000000002,"team","physical"],
+"固守Ⅲ":["in",0.022000000000000002,"team","physical"],
+"堅固Ⅰ":["in",0.023,"team","strategy"],
+"堅固Ⅱ":["in",0.03,"team","strategy"],
+"堅固Ⅲ":["in",0.037000000000000005,"team","strategy"],
+"奮戦Ⅱ":["active",0.025,"self","all"],
+"奮戦Ⅲ":["active",0.03,"self","all"],
+"妙計Ⅱ":["critDamage",0.085,"self","strategy"],
+"姫城督":["special"],
+"威迫Ⅱ":["pending"],
+"守勢Ⅰ":["in",0.01,"team","all"],
+"守勢Ⅱ":["in",0.013000000000000001,"team","all"],
+"守勢Ⅲ":["in",0.016,"team","all"],
+"尽力Ⅱ":["crit",0.04,"self","physical"],
+"尽力Ⅲ":["crit",0.05,"self","physical"],
+"弓兵大将":["unit"],
+"弓槍術Ⅰ":["unit"],
+"弓槍術Ⅱ":["unit"],
+"弓砲術Ⅱ":["unit"],
+"弓術Ⅰ":["unit"],
+"弓術Ⅱ":["unit"],
+"弓術Ⅲ":["unit"],
+"心尽Ⅰ":["crit",0.04,"self","strategy"],
+"忍耐Ⅰ":["normalTarget",-0.15],
+"忍耐Ⅱ":["normalTarget",-0.3],
+"忍耐Ⅲ":["normalTarget",-0.45],
+"急速Ⅱ":["stat",0.025,"self","speed"],
+"急速Ⅲ":["stat",0.03,"self","speed"],
+"攻勢Ⅰ":["out",0.01,"team","all"],
+"攻勢Ⅱ":["out",0.013000000000000001,"team","all"],
+"昇り龍":["unit"],
+"材徳兼備":["pending"],
+"槍砲術Ⅱ":["unit"],
+"槍術Ⅱ":["unit"],
+"槍術Ⅲ":["unit"],
+"武威Ⅰ":["stat",0.02,"self","bravery"],
+"武威Ⅱ":["stat",0.025,"self","bravery"],
+"気勢Ⅰ":["critDamage",0.045,"self","physical"],
+"気勢Ⅲ":["critDamage",0.075,"self","physical"],
+"波風":["pending"],
+"牢固Ⅰ":["in",0.012,"self","all"],
+"牢固Ⅱ":["in",0.016,"self","all"],
+"牢固Ⅲ":["in",0.02,"self","all"],
+"猛攻Ⅰ":["out",0.013999999999999999,"team","physical"],
+"猛攻Ⅱ":["out",0.018000000000000002,"team","physical"],
+"猛攻Ⅲ":["out",0.022000000000000002,"team","physical"],
+"玄謀":["pending"],
+"看破Ⅱ":["in",0.033,"self","strategy"],
+"看破Ⅲ":["in",0.04,"self","strategy"],
+"知恵Ⅰ":["stat",0.02,"self","intelligence"],
+"知恵Ⅱ":["stat",0.025,"self","intelligence"],
+"知恵Ⅲ":["stat",0.03,"self","intelligence"],
+"知謀Ⅰ":["out",0.026000000000000002,"self","strategy"],
+"知謀Ⅱ":["out",0.033,"self","strategy"],
+"知謀Ⅲ":["out",0.04,"self","strategy"],
+"砲術Ⅱ":["unit"],
+"砲術Ⅲ":["unit"],
+"破敵Ⅱ":["out",0.016,"self","all"],
+"立身出世":["pending"],
+"統帥Ⅰ":["stat",0.02,"self","leadership"],
+"統帥Ⅱ":["stat",0.025,"self","leadership"],
+"虚実":["pending"],
+"血気Ⅰ":["out",0.016,"self","physical"],
+"血気Ⅱ":["out",0.022000000000000002,"self","physical"],
+"血気Ⅲ":["out",0.027999999999999997,"self","physical"],
+"覇王":["pending"],
+"謀攻Ⅱ":["out",0.03,"team","strategy"],
+"越後の龍":["special"],
+"足軽大将":["unit"],
+"防護Ⅱ":["in",0.022000000000000002,"self","physical"],
+"馬弓術Ⅰ":["unit"],
+"馬弓術Ⅱ":["unit"],
+"馬槍術Ⅰ":["unit"],
+"馬槍術Ⅱ":["unit"],
+"馬砲術Ⅱ":["unit"],
+"馬術Ⅰ":["unit"],
+"馬術Ⅱ":["unit"],
+"馬術Ⅲ":["unit"],
+"高揚Ⅱ":["critDamage",0.038,"self","all"]});
+const rankByName=Object.freeze({"お初":[[1,"弓槍術Ⅱ"],[3,"攻勢Ⅱ"],[5,"知恵Ⅱ"]],
+"お江":[[1,"馬槍術Ⅱ"],[3,"守勢Ⅱ"],[5,"知恵Ⅱ"]],
+"ねね":[[1,"防護Ⅱ"],[3,"弓術Ⅱ"],[5,"知恵Ⅲ"]],
+"まつ":[[1,"馬槍術Ⅰ"],[3,"忍耐Ⅱ"],[5,"守勢Ⅲ"]],
+"三好実休":[[1,"砲術Ⅲ"],[3,"固守Ⅱ"],[5,"知恵Ⅰ"]],
+"上杉謙信":[[1,"越後の龍"],[3,"破敵Ⅱ"],[5,"馬術Ⅱ"]],
+"上泉信綱":[[1,"剣豪"],[3,"槍術Ⅲ"],[5,"血気Ⅰ"]],
+"今川義元":[[1,"弓兵大将"],[3,"善戦Ⅱ"],[5,"統帥Ⅱ"]],
+"仙桃院":[[1,"急速Ⅱ"],[3,"忍耐Ⅱ"],[5,"馬術Ⅰ"]],
+"伊達政宗":[[1,"昇り龍"],[3,"善戦Ⅱ"],[5,"高揚Ⅱ"]],
+"伊達晴宗":[[1,"固守Ⅱ"],[3,"馬砲術Ⅱ"],[5,"攻勢Ⅰ"]],
+"佐久間信盛":[[1,"固守Ⅱ"],[3,"統帥Ⅱ"],[5,"馬術Ⅱ"]],
+"佐竹義重":[[1,"弓砲術Ⅱ"],[3,"堅固Ⅰ"],[5,"尽力Ⅱ"]],
+"内藤昌豊":[[1,"知恵Ⅱ"],[3,"馬術Ⅱ"],[5,"謀攻Ⅱ"]],
+"前田利家":[[1,"馬槍術Ⅱ"],[3,"奮戦Ⅲ"],[5,"武威Ⅰ"]],
+"前田慶次":[[1,"馬槍術Ⅱ"],[3,"武威Ⅱ"],[5,"牢固Ⅱ"]],
+"加藤清正":[[1,"気勢Ⅲ"],[3,"槍術Ⅱ"],[5,"武威Ⅱ"]],
+"北条氏康":[[1,"上下一心"],[3,"堅固Ⅱ"],[5,"槍術Ⅱ"]],
+"北条綱成":[[1,"血気Ⅲ"],[3,"武威Ⅱ"],[5,"牢固Ⅰ"]],
+"十河一存":[[1,"武威Ⅱ"],[3,"統帥Ⅰ"],[5,"血気Ⅲ"]],
+"吉岡妙林":[[1,"砲術Ⅱ"],[3,"固守Ⅱ"],[5,"破敵Ⅱ"]],
+"大内義隆":[[1,"謀攻Ⅱ"],[3,"砲術Ⅱ"],[5,"忍耐Ⅰ"]],
+"大祝鶴":[[1,"統帥Ⅱ"],[3,"忍耐Ⅰ"],[5,"弓槍術Ⅰ"]],
+"太田資正":[[1,"急速Ⅱ"],[3,"猛攻Ⅲ"],[5,"槍術Ⅱ"]],
+"妻木熙子":[[1,"砲術Ⅲ"],[3,"奮戦Ⅱ"],[5,"知恵Ⅱ"]],
+"宇佐美定満":[[1,"堅固Ⅲ"],[3,"弓槍術Ⅱ"],[5,"馬術Ⅰ"]],
+"安宅冬康":[[1,"固守Ⅲ"],[3,"堅固Ⅱ"],[5,"忍耐Ⅰ"]],
+"宮部継潤":[[1,"固守Ⅱ"],[3,"知謀Ⅱ"],[5,"器術Ⅱ"]],
+"寿桂尼":[[1,"猛攻Ⅱ"],[3,"謀攻Ⅱ"],[5,"弓術Ⅱ"]],
+"小島弥太郎":[[1,"槍術Ⅱ"],[3,"血気Ⅱ"],[5,"牢固Ⅱ"]],
+"山本勘助":[[1,"弓槍術Ⅱ"],[3,"知謀Ⅱ"],[5,"攻勢Ⅰ"]],
+"山県昌景":[[1,"勇烈"],[3,"馬術Ⅲ"],[5,"気勢Ⅰ"]],
+"島津義久":[[1,"材徳兼備"],[3,"牢固Ⅱ"],[5,"知恵Ⅱ"]],
+"帰蝶":[[1,"忍耐Ⅲ"],[3,"知恵Ⅱ"],[5,"砲術Ⅱ"]],
+"徳川家康":[[1,"古狸"],[3,"牢固Ⅱ"],[5,"弓槍術Ⅱ"]],
+"成田甲斐":[[1,"馬弓術Ⅱ"],[3,"猛攻Ⅱ"],[5,"防護Ⅱ"]],
+"明智光秀":[[1,"波風"],[3,"知謀Ⅱ"],[5,"砲術Ⅱ"]],
+"本多忠勝":[[1,"剛猛Ⅱ"],[3,"槍術Ⅱ"],[5,"器術Ⅱ"]],
+"本多正信":[[1,"看破Ⅲ"],[3,"猛攻Ⅰ"],[5,"知恵Ⅲ"]],
+"本願寺顕如":[[1,"看破Ⅲ"],[3,"知謀Ⅰ"],[5,"槍砲術Ⅱ"]],
+"松永久秀":[[1,"防護Ⅱ"],[3,"砲術Ⅲ"],[5,"心尽Ⅰ"]],
+"柳生宗厳":[[1,"剣豪"],[3,"槍術Ⅲ"],[5,"武威Ⅰ"]],
+"柴田勝家":[[1,"馬術Ⅲ"],[3,"武威Ⅱ"],[5,"血気Ⅱ"]],
+"柿崎景家":[[1,"先駆け"],[3,"血気Ⅱ"],[5,"猛攻Ⅱ"]],
+"榊原康政":[[1,"急速Ⅱ"],[3,"血気Ⅲ"],[5,"統帥Ⅰ"]],
+"武田信玄":[[1,"人は城"],[3,"固守Ⅱ"],[5,"馬術Ⅱ"]],
+"毛利元就":[[1,"三矢家訓"],[3,"謀攻Ⅱ"],[5,"弓術Ⅱ"]],
+"毛利隆元":[[1,"知恵Ⅲ"],[3,"固守Ⅱ"],[5,"攻勢Ⅱ"]],
+"相馬盛胤":[[1,"攻勢Ⅱ"],[3,"統帥Ⅱ"],[5,"急速Ⅲ"]],
+"真田昌幸":[[1,"虚実"],[3,"弓砲術Ⅱ"],[5,"知恵Ⅰ"]],
+"石川数正":[[1,"馬弓術Ⅱ"],[3,"堅固Ⅲ"],[5,"攻勢Ⅰ"]],
+"福島正則":[[1,"尽力Ⅱ"],[3,"槍術Ⅲ"],[5,"弓術Ⅰ"]],
+"立花誾千代":[[1,"姫城督"],[3,"槍砲術Ⅱ"],[5,"武威Ⅰ"]],
+"立花道雪":[[1,"武威Ⅱ"],[3,"槍術Ⅱ"],[5,"尽力Ⅲ"]],
+"竹中半兵衛":[[1,"知謀Ⅲ"],[3,"弓術Ⅲ"],[5,"看破Ⅱ"]],
+"織田信長":[[1,"覇王"],[3,"攻勢Ⅱ"],[5,"砲術Ⅱ"]],
+"豊臣秀吉":[[1,"立身出世"],[3,"器術Ⅱ"],[5,"弓砲術Ⅱ"]],
+"酒井忠次":[[1,"槍術Ⅲ"],[3,"統帥Ⅱ"],[5,"守勢Ⅰ"]],
+"鈴木佐大夫":[[1,"牢固Ⅲ"],[3,"破敵Ⅱ"],[5,"急速Ⅱ"]],
+"長宗我部元親":[[1,"足軽大将"],[3,"攻勢Ⅱ"],[5,"固守Ⅱ"]],
+"長野業正":[[1,"弓槍術Ⅱ"],[3,"剛猛Ⅱ"],[5,"守勢Ⅰ"]],
+"飯富虎昌":[[1,"馬術Ⅲ"],[3,"血気Ⅲ"],[5,"武威Ⅰ"]],
+"馬場信春":[[1,"剛猛Ⅲ"],[3,"馬術Ⅱ"],[5,"防護Ⅱ"]],
+"高橋紹運":[[1,"牢固Ⅲ"],[3,"攻勢Ⅰ"],[5,"弓槍術Ⅱ"]],
+"黒田官兵衛":[[1,"玄謀"],[3,"妙計Ⅱ"],[5,"砲術Ⅱ"]],
+"龍造寺隆信":[[1,"威迫Ⅱ"],[3,"剛猛Ⅱ"],[5,"馬弓術Ⅰ"]]});
+
+const unlockedTraits=(name,rank)=>(rankByName[name]??[]).filter(([at])=>at<=readRank(rank)).map(([,trait])=>trait);
+const traitMode=name=>rankTraits[name]?.[0]??'pending';
+const traitLabel=name=>name+(traitMode(name)==='unit'?'（兵種Lv.は手動）':traitMode(name)==='pending'?'（効果未対応）':'');
+const CONTROL_TRAITS=new Set(['silence','stun','seal','taunt','lure','confusion','fatigue']);
+function rankModifiers(teams,ranks){
+  const flatRanks=ranks.flat(),traits=teams.flat().map((name,i)=>unlockedTraits(name,flatRanks[i]));
+  const mods=traits.map(()=>({stat:{},out:{},in:{},crit:{},critDamage:{},active:0,normalTarget:0}));
+  for(const [i,list] of traits.entries())for(const name of list){
+    const [kind,value,scope,detail]=rankTraits[name];
+    if(kind==='active'||kind==='normalTarget'){mods[i][kind]+=value;continue;}
+    if(!detail)continue;
+    const start=3*Math.floor(i/3),targets=scope==='team'?[start,start+1,start+2]:[i];
+    for(const j of targets)mods[j][kind][detail]=(mods[j][kind][detail]??0)+value;
+  }
+  return {traits,mods};
+}
+function traitStartingStats(stats,traits,mods){
+  const out=stats.map((f,i)=>Object.fromEntries(pointKeys.map(k=>[k,f[k]*(1+(mods[i].stat[k]??0))])));
+  for(let start=0;start<out.length;start+=3){
+    const group=[start,start+1,start+2];
+    if(!group.some(i=>traits[i].includes('三矢家訓')))continue;
+    const main=group.map(i=>pointKeys.reduce((a,b)=>out[i][b]>out[i][a]?b:a));
+    if(new Set(main).size===3)group.forEach((i,n)=>{out[i][main[n]]+=8});
+  }
+  return out;
+}
+
 const BASE_POINT_BUDGET=50, MAX_RANK=5, RANK_POINT_STEP=10, RANK_EFFECT_STEP=.02;
 const readRank=rank=>Number.isInteger(rank)?Math.max(0,Math.min(MAX_RANK,rank)):0;
 const pointBudget=rank=>BASE_POINT_BUDGET+RANK_POINT_STEP*readRank(rank);
@@ -377,6 +561,7 @@ function pointsUI(t,i,slot){
   rankSelect.id='rank-'+slot;rankLabel.htmlFor=rankSelect.id;rankLabel.textContent='ランクアップ';
   for(let rank=0;rank<=MAX_RANK;rank++)rankSelect.add(new Option('ランク '+rank,String(rank)));
   const rankHint=document.createElement('div');rankHint.className='point-preview rank-hint';
+  const traitHint=document.createElement('div');traitHint.className='point-preview';traitHint.setAttribute('aria-live','polite');
   rankSelect.setAttribute('aria-describedby',rankSelect.id+'-hint');rankHint.id=rankSelect.id+'-hint';
   rankSelect.addEventListener('change',()=>{
     const record=allocations[t][i];
@@ -384,7 +569,7 @@ function pointsUI(t,i,slot){
     record.rank=readRank(Number(rankSelect.value));
     record.points=readPoints(record.points,record.rank);
     const removed=before-pointsUsed(record.points);
-    syncPointsCard(t,i,null,removed);syncEquipSummary(t,i);savePoints();
+    syncLineup(getLineup());refreshPointPreviews();syncPointsCard(t,i,null,removed);syncEquipSummary(t,i);savePoints();
   });
   const grid=document.createElement('div');grid.className='point-grid';
   const remain=document.createElement('div');remain.className='point-remain';remain.id='points-left-'+slot;remain.setAttribute('role','status');
@@ -412,24 +597,29 @@ function pointsUI(t,i,slot){
     allocations[t][i].points=emptyPoints();
     syncPointsCard(t,i);syncEquipSummary(t,i);savePoints();
   });
-  box.append(legend,rankLabel,rankSelect,rankHint,grid,remain,preview,reset);
-  return {box,inputs,remain,preview,reset,rankSelect,rankHint};
+  box.append(legend,rankLabel,rankSelect,rankHint,traitHint,grid,remain,preview,reset);
+  return {box,inputs,remain,preview,reset,rankSelect,rankHint,traitHint};
 }
 const statDisplay=new Intl.NumberFormat('ja-JP',{maximumFractionDigits:2});
 function syncPointsCard(t,i,skip=null,removed=0){
-  const {inputs,remain,preview,rankSelect,rankHint}=equipControls[t][i].pointsUI;
+  const {inputs,remain,preview,rankSelect,rankHint,traitHint}=equipControls[t][i].pointsUI;
   const record=allocations[t][i],{points,rank}=record,used=pointsUsed(points),budget=pointBudget(rank);
   rankSelect.value=String(rank);
   const bonusLabel=rank*2+'％';
   rankHint.textContent=rank?'与ダメ・回復＋'+bonusLabel+' ／ 被ダメ−'+bonusLabel:'戦闘補正なし';
+  const activeTraits=unlockedTraits(record.name,rank),next=(rankByName[record.name]??[]).find(([at])=>at>rank);
+  traitHint.textContent='ランク特性：'+(activeTraits.length?activeTraits.map(traitLabel).join('、'):'なし')+(next?' ｜ 次：R'+next[0]+' '+traitLabel(next[1]):'');
   for(const key of pointKeys){
     inputs[key].max=String(budget-used+points[key]);
     if(key!==skip)inputs[key].value=String(points[key]);
   }
   remain.textContent='残り '+(budget-used)+' / '+budget+' 点'+(removed?'（上限に合わせて'+removed+'点を解除）':'');
-  const base=statByName?.get(record.name),bonus=teamSynergy(picked[t]);
-  if(!base||!bonus){preview.textContent='補正後の能力を読み込み中…';return;}
-  const effective=battleStats(base,points,bonus,teamTroopLevels[t]);
+  const teams=picked,ranks=lineupRanks(teams),bonus=teamSynergy(teams[t],affiliationByName,ranks[t]);
+  const {traits,mods}=rankModifiers(teams,ranks);
+  if(!bonus||!teams[t].every(n=>statByName?.has(n))){preview.textContent='補正後の能力を読み込み中…';return;}
+  const teamStats=teams[t].map((n,j)=>battleStats(statByName.get(n),allocations[t][j].points,bonus,teamTroopLevels[t]));
+  const offset=3*t;
+  const effective=traitStartingStats(teamStats,traits.slice(offset,offset+3),mods.slice(offset,offset+3))[i];
   const flagHint=record.name==='武田信玄'?' ｜ 初手の旗：'+SHINGEN_FLAGS[firstShingenFlag(effective)].name:'';
   preview.textContent='補正後：'+pointKeys.map(key=>POINT_FIELDS[key]+' '+statDisplay.format(effective[key])).join(' ／ ')+flagHint;
 }
@@ -589,10 +779,12 @@ function syncTactics(){
 }
 function tacticsSnapshot(t){return equips[t].map(x=>({unique:uniqueTactics[x.name]?.[0]??null,gear:x.gear.slice()}));}
 
+const lineupRanks=teams=>teams.map((team,t)=>team.map((name,i)=>allocations[t][i].name===name?allocations[t][i].rank:0));
 function getLineup(){return selectors.map(team=>team.map(x=>x.value));}
 function syncLineup(teams){
+  const ranks=lineupRanks(teams);
   for(const [t,group] of selectors.entries()){
-    const team=teams[t],bonus=teamSynergy(team);
+    const team=teams[t],bonus=teamSynergy(team,affiliationByName,ranks[t]);
     bonusControls[t].textContent=describeSynergy(bonus,teamTroopLevels[t]);
     for(const [i,select] of group.entries()){
       const others=team.filter((_,j)=>i!==j);
@@ -663,6 +855,13 @@ const outgoingReportScale=(teaching,deep,wisdom)=>Math.max(0,1+teaching-deep-wis
 function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru']){
   const troops=Array(6).fill(MAX_TROOPS), turns=[];
   const rankEffects=fighters.map(f=>rankBonus(f.rank));
+  const {traits,mods}=rankModifiers([fighters.slice(0,3),fighters.slice(3)].map(team=>team.map(f=>f.name)),[fighters.map(f=>f.rank)]);
+  const opening=traitStartingStats(fighters,traits,mods);
+  const trait=(i,k)=>traits[i].includes(k);
+  const traitValue=(i,k,type)=> (mods[i][k].all??0)+(mods[i][k][type]??0);
+  const firstShield=Array(6).fill(0),vanguard=Array(6).fill(0);
+  const dealtThisTurn=Array(6).fill(false),receivedNormal=Array(6).fill(false),dragonGuard=Array(6).fill(false);
+  const princessHits=Array(6).fill(0);
   const doctrines=fighters.map(f=>readDoctrine(f.doctrine));
   const major=(i,k)=>doctrines[i].major===k, minor=(i,k)=>doctrines[i].minor[k]??0;
   const chainStacks=Array(6).fill(0), nerveUntil=Array(6).fill(0), sealImmune=Array(6).fill(0);
@@ -672,7 +871,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const commands=new Map(), delayedFlanks=Array(6).fill(0), comboExpiry=Array(6).fill(0);
   const tauntTargets=Array(6).fill(null);
   const wind=Array(6).fill(null), mountain=Array(6).fill(null);
-  const shingenStart=fighters.map(f=>f.skills?.includes('風林火山')?firstShingenFlag(f):null);
+  const shingenStart=fighters.map((f,i)=>f.skills?.includes('風林火山')?firstShingenFlag(opening[i]):null);
   const castleFocus=Array(6).fill(null), castleMark=Array(6).fill(null);
   const wisdom=Array(6).fill(null), shareFirstTurn=[false,false], rifleSource=[null,null];
   const waterStacks=Array(6).fill(0), receivedHeal=Array(6).fill(false);
@@ -708,7 +907,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const procChance=(i,name)=>{
     const skill=liveSkills[name];
     const base=scaledProcChance(skill.rate,skill.rateDependsOn?attr(i,skill.rateDependsOn):null);
-    return Math.min(1,base+(skill.phase==='pursuit' ? .01*minor(i,'活路'):0));
+    return Math.min(1,base+(skill.phase==='pursuit' ? .01*minor(i,'活路'):0)+(skill.phase==='active'&&name!==fighters[i].skills?.[0]&&!receivedNormal[i]?mods[i].active:0));
   };
   // In the prototype, confusion takes priority over forced targeting for single-target actions.
   function target(i,mode,by=null){
@@ -718,12 +917,21 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(force!=null&&alive(force)&&side(i)!==side(force))return force;
     const choices=enemy(i);
     if(by){const values=choices.map(j=>attr(j,by));return pick(choices.filter((_,j)=>values[j]===Math.min(...values)));}
+    if(mode==='normal'&&choices.some(j=>mods[j].normalTarget)){
+      const weights=choices.map(j=>1+mods[j].normalTarget);
+      let roll=rng()*weights.reduce((x,y)=>x+y,0);
+      return choices[weights.findIndex(w=>(roll-=w)<0)]??choices.at(-1);
+    }
     return pick(choices);
   }
   function apply(i,j,type,duration,extra={},label=''){
     if(done||!alive(j))return;
     if(type==='seal'&&sealImmune[j]>=turn){
       note(who(j)+' の「冷静沈着」：封撃を無効');return;
+    }
+    if(CONTROL_TRAITS.has(type)){
+      if(turn<=3&&trait(j,'先駆け')&&vanguard[j]<2&&rng()<.40){vanguard[j]++;note(who(j)+' の「先駆け」：'+STATUS_LABEL[type]+'を無効');return;}
+      if(turn===1&&firstShield[j]&&rng()<.30){firstShield[j]=0;note(who(j)+' の「上下一心」：'+STATUS_LABEL[type]+'を無効');return;}
     }
     const expires=turn+duration-1+(acted.has(j)?1:0);
     const old=status[j].get(type);
@@ -736,15 +944,15 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(exhausted&&rng()<exhausted.chance){
       note(who(i)+' の'+label+' → '+who(j)+'：疲弊でダメージなし');return true;
     }
-    const isStrategy=type==='strategy';
+    const isStrategy=type==='strategy',traitType=isStrategy?'strategy':'physical';
     const powerUser=label==='比翼連理'?leader(i):i;
     const value=rollDamage(attr(powerUser,isStrategy?'intelligence':'bravery'),attr(j,isStrategy?'intelligence':'leadership'),troops[i],rng(),type==='normal');
     const statKey=DEPENDENT_SKILL_DAMAGE[label]?.[type];
     const rate=scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
     const has72=has(i,'七十二の計');
-    const critChance=isStrategy?Math.min(1,(has72 ? .50:0)+waterStacks[i]*.05):.02*minor(i,'豪勇');
+    const critChance=Math.min(1,(isStrategy?(has72 ? .50:0)+waterStacks[i]*.05:.02*minor(i,'豪勇'))+traitValue(i,'crit',traitType));
     const critical=critChance>0&&rng()<critChance;
-    const critBonus=critical?(isStrategy?(has72 ? .80:.50):.50+.025*minor(i,'突貫')):0;
+    const critBonus=critical?(isStrategy?(has72 ? .80:.50):.50+.025*minor(i,'突貫'))+traitValue(i,'critDamage',traitType):0;
     const troopScale=side(i)===side(j)?1:troopDamageScale(unitTypes[side(i)],unitTypes[side(j)]);
     const phase=liveSkills[label]?.phase,isPursuit=phase==='pursuit';
     const highest=i=>enemy(i).sort((a,b)=>troops[b]-troops[a]||a-b)[0];
@@ -765,21 +973,28 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const wisdomOut=turn<=3&&wisdom[i]?.out ? .05 : 0;
     const deepDown=turn<=3?openingDeep[i]:0;
     const reportScale=outgoingReportScale(teachingUp,deepDown,wisdomOut);
-    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*reportScale*(1-teachingDown)));
+    const traitOut=traitValue(i,'out',traitType)+(trait(i,'剣豪')&&side(i)!==side(j)&&opening[j].bravery>=opening[i].bravery ? .09:0);
+    const traitIn=traitValue(j,'in',traitType)+(trait(j,'剣豪')&&side(i)!==side(j)&&opening[i].bravery<opening[j].bravery ? .09:0)+(dragonGuard[j] ? .22:0);
+    const hit=Math.max(0,Math.round(value*rate*(1-(status[i].get('damageDown')?.amount??0))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*reportScale*(1-teachingDown)*(1+traitOut)*Math.max(0,1-traitIn)));
     const sharing=turn===1&&shareFirstTurn[side(j)]&&hit>0?allies(j).filter(k=>k!==j):[];
     const split=sharing.length?Math.round(hit*.30):0;
-    const details={troopScale, ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
+    const details={troopScale, ...(traitOut?{traitOut}:{}),...(traitIn?{traitIn}:{}), ...(rankOut?{rankOut}:{}),...(rankIn?{rankIn}:{}),...(critBonus?{critBonus,critKind:isStrategy?'奇策':'会心'}:{}),
       ...(teachingUp?{teachingUp}:{}),...(teachingDown?{teachingDown}:{}),...(chainApplied?{chainApplied}:{}),...(deepDown?{deepDown}:{}),
       ...(windUp?{windUp}:{}),...(mountainDown?{mountainDown}:{}),...(tauntReduction?{tauntReduction}:{}),
       ...(wisdomDown?{wisdomDown}:{}),...(wisdomOut?{wisdomOut}:{}),
       ...(type==='normal'?{}:{baseRate:listedRate,skillRate:rate}),label:type==='normal'?'通常攻撃':label+(isStrategy?'・計略':'・兵刃')};
     const loss=takeDamage(i,j,hit-split,details);
+    if(hit>0)dealtThisTurn[i]=true;
+    if(type==='normal'&&loss>0)receivedNormal[j]=true;
     // A shared hit is one event. Settle the shares without applying a second set of modifiers.
     if(split)sharing.forEach((k,n)=>{
       const amount=Math.floor(split/sharing.length)+(n<split%sharing.length?1:0);
       if(amount)takeDamage(i,k,amount,{label:'知者楽水・分担'});
     });
     if(!alive(0)||!alive(3)){outcome=!alive(0)?'l':'w';done=true;return true;}
+    if(!isStrategy&&loss>0&&trait(i,'姫城督')&&princessHits[i]<12&&++princessHits[i]%6===0){
+      recover(i,byLowestTroops(i)[0],.98,'姫城督','bravery');
+    }
     const burst=isStrategy&&critical&&has72&&!stratBurstUsed[i]&&++stratCritCount[i]===7;
     if(burst)stratBurstUsed[i]=true;
     const mark=isStrategy&&loss&&alive(j)?castleMark[j]:null;
@@ -1103,11 +1318,18 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     }
   }
 
-  // Do not mutate caller-owned stats; temporary boosts belong only to this battle.
-  fighters=fighters.map(f=>({...f,boosts:{}}));
+  function prepareRankTraits(){
+    for(const i of ids){
+      const active=traits[i].filter(n=>!['unit','pending'].includes(traitMode(n)));
+      if(active.length)note(who(i)+' のランク特性：'+active.join('、'),true);
+      if(trait(i,'上下一心'))for(const j of sampleTargets(allies(i),2,.50))firstShield[j]=1;
+    }
+  }
+  // Do not mutate caller-owned fighter data; opening and temporary stats are separate.
+  fighters=fighters.map((f,i)=>({...f,...opening[i],boosts:{}}));
   for(turn=1;turn<=TURN_LIMIT;turn++){
-    events=[];acted.clear();
-    if(turn===1){prepareDoctrines();prepareNewTactics();}
+    events=[];acted.clear();receivedNormal.fill(false);dealtThisTurn.fill(false);
+    if(turn===1){prepareRankTraits();prepareDoctrines();prepareNewTactics();}
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
     const order=ids.filter(alive).map(i=>({i,tie:rng()}));
     const faster=(a,b)=>attr(b.i,'speed')-attr(a.i,'speed')||a.tie-b.tie||a.i-b.i;
@@ -1131,7 +1353,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       order.sort(faster);
       const {i}=order.shift();
       if(!alive(i))continue;
-      acted.add(i);
+      acted.add(i);dragonGuard[i]=false;
       doctrineBeforeAction(i);
       resolveDelayed(i);
       if(done)break;
@@ -1157,6 +1379,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
       afterAction(i);
       if(done)break;
+    }
+    if(!done)for(const i of ids)if(alive(i)&&trait(i,'越後の龍')&&!dealtThisTurn[i]){
+      dragonGuard[i]=true;note(who(i)+' の「越後の龍」：次の行動まで被ダメージ−22％');
     }
     turns.push(events);
     if(done)break;
@@ -1192,7 +1417,7 @@ function renderIdentity(node,name,effective){
   if(!entry){node.replaceChildren();return;}
   const faction=document.createElement('small');
   faction.textContent='勢力：'+(entry.switchedFrom?entry.switchedFrom+'→'+entry.faction:entry.faction);
-  if(entry.switchedFrom){faction.className='faction-switched';faction.title='真田昌幸の特性で勢力が切り替わりました';}
+  if(entry.switchedFrom){faction.className='faction-switched';faction.title='武将特性で勢力が切り替わりました';}
   const family=document.createElement('small');family.className='identity-family';family.textContent='家紋：'+entry.clan;
   node.replaceChildren(faction,family);
 }
@@ -1245,7 +1470,7 @@ function renderLog(record){
     for(const e of events){
       const li=document.createElement('li');
       if(e.message!=null){li.textContent=e.message;if(e.important)li.className='defeat';list.append(li);continue;}
-      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'');
+      li.textContent=(e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：'+fmt(e.hit)+'ダメージ（残り '+fmt(e.left)+'）'+(e.loss<e.hit?'／実損 '+fmt(e.loss):'')+(e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'')+(e.traitOut?'｜武将特性 与＋'+percentRate.format(e.traitOut):'')+(e.traitIn?'｜武将特性 被−'+percentRate.format(e.traitIn):'');
       if(e.left===0){li.className='defeat';li.textContent+=(e.target===0||e.target===3?'｜大将撃破':'｜兵力0');}
       list.append(li);
     }
@@ -1257,7 +1482,7 @@ function render(){
   const hp=r?.troops??Array(6).fill(MAX_TROOPS);
   const totalHp=arr=>fmt(arr.reduce((a,b)=>a+b,0));
   const a=hp.slice(0,3),b=hp.slice(3);
-  const bonuses=r?(r.bonuses??[]):picked.map(team=>teamSynergy(team));
+  const bonuses=r?(r.bonuses??[]):picked.map((team,t)=>teamSynergy(team,affiliationByName,lineupRanks(picked)[t]));
   members('a','abc',a,r?.aNames??picked[0],bonuses[0]);
   members('b','ABC',b,r?.bNames??picked[1],bonuses[1]);
   const shownLevels=r?(r.unitLevels??[0,0]):teamTroopLevels;
@@ -1282,7 +1507,7 @@ function render(){
 $('play').onclick=()=>{
   const teams=getLineup();
   if(!syncLineup(teams)||!statByName)return;
-  const bonuses=teams.map(team=>teamSynergy(team));
+  const bonuses=teams.map((team,t)=>teamSynergy(team,affiliationByName,lineupRanks(teams)[t]));
   if(bonuses.some(b=>!b))return;
   picked=teams;saveLineup();syncTactics();
   if(!equipmentIsValid())return;
@@ -1302,4 +1527,5 @@ $('reset').onclick=()=>{
 };
 syncTroopUI();syncLineup(picked);syncTactics();render();loadWarlordStats();loadAffiliations();
 </script></body></html>
+
 
