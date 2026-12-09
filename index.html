@@ -385,7 +385,7 @@ function describeSynergy(team,level=0){
 
 const TROOP_TYPES=Object.freeze({ashigaru:'足軽',cavalry:'騎兵',archers:'弓兵',gunners:'鉄砲'});
 const TROOP_WINS=Object.freeze({ashigaru:'cavalry',cavalry:'archers',archers:'gunners',gunners:'ashigaru'});
-const TROOP_MATCHUP=Object.freeze({advantage:1.20,disadvantage:.80});
+const TROOP_MATCHUP=Object.freeze({advantage:1.08,disadvantage:.85});
 function troopRelation(from,to){
   if(!Object.hasOwn(TROOP_TYPES,from)||!Object.hasOwn(TROOP_TYPES,to))return 0;
   if(TROOP_WINS[from]===to)return 1;
@@ -412,7 +412,7 @@ const troopControls=[],troopHints=[],levelControls=[];
 function describeTroop(from,to,level=0){
   if(!Object.hasOwn(TROOP_TYPES,from)||!Object.hasOwn(TROOP_TYPES,to))return '';
   const match=troopRelation(from,to);
-  return TROOP_TYPES[from]+' Lv.'+level+'・'+(match>0?'有利（与＋20％／被−20％）':match<0?'不利（与−20％／被＋20％）':'相性補正なし');
+  return TROOP_TYPES[from]+' Lv.'+level+'・'+(match>0?'有利（与＋8％／被−15％）':match<0?'不利（与−15％／被＋8％）':'相性補正なし');
 }
 function syncTroopUI(){
   for(let i=0;i<2;i++){
@@ -1037,11 +1037,11 @@ function onLineupChange(){
 
 
 const MAX_TROOPS=10000, TURN_LIMIT=8, MIN_HIT=100, MAX_HIT=1300;
-const LEGACY_STRATEGY_MODEL=Object.freeze({attackPivot:45,defenseScale:1100});
+const STRATEGY_MODEL=Object.freeze({ceiling:635,pivot:250,pivotSlope:.57,exponent:2.9,spread:.10});
 // Local approximation until same-target logs with different stored healing are available.
 const HIYOKU_MODEL=Object.freeze({evenBase:414,statGap:.45,spread:.10,dependency:.00025,healPivot:3000,maxHealBonus:.35});
 function hiyokuBase(attack,defense,troops,roll){
-  return clampBaseHit((HIYOKU_MODEL.evenBase+HIYOKU_MODEL.statGap*(attack-defense))*damageTroopFactor(troops)*(1+HIYOKU_MODEL.spread*(2*roll-1)));
+  return clampBaseHit((HIYOKU_MODEL.evenBase+HIYOKU_MODEL.statGap*(attack-defense))*hiyokuTroopFactor(troops)*(1+HIYOKU_MODEL.spread*(2*roll-1)));
 }
 function hiyokuRate(listed,intelligence,stored){
   const healBonus=HIYOKU_MODEL.maxHealBonus*Math.min(1,Math.max(0,stored)/HIYOKU_MODEL.healPivot);
@@ -1049,9 +1049,23 @@ function hiyokuRate(listed,intelligence,stored){
 }
 const DAMAGE_MODEL=Object.freeze({physicalEvenBase:545,physicalStatGap:1.37,physicalRandomSpread:0.10,troopPower:0.85,troopBonusFloor:0.12});
 const fmt=n=>n.toLocaleString('ja-JP');
-function damageTroopFactor(troops){
+function hiyokuTroopFactor(troops){
   const ratio=Math.max(0,Math.min(1,troops/MAX_TROOPS));
   return DAMAGE_MODEL.troopBonusFloor+(1-DAMAGE_MODEL.troopBonusFloor)*Math.pow(Math.sin(Math.PI*ratio/2),DAMAGE_MODEL.troopPower);
+}
+// Provisional physical scaling anchored to Kakizaki reports, normalized to the simulator's troop cap.
+const PHYSICAL_TROOP_CURVE=Object.freeze([[0,.36],[.0264,.37],[.35,.72],[.4938,.82],[.8193,.94],[1,1]]);
+function damageTroopFactor(troops){
+  const ratio=Math.max(0,Math.min(1,troops/MAX_TROOPS));
+  for(let i=1;i<PHYSICAL_TROOP_CURVE.length;i++){
+    const [x,y]=PHYSICAL_TROOP_CURVE[i],[px,py]=PHYSICAL_TROOP_CURVE[i-1];
+    if(ratio<=x)return py+(y-py)*(ratio-px)/(x-px);
+  }
+  return 1;
+}
+function strategyTroopFactor(troops){
+  const ratio=Math.max(0,Math.min(1,troops/MAX_TROOPS));
+  return .08+.92*Math.pow(ratio,1.15);
 }
 // Empirical recovery curve: low troop domain from published observations; high domain provisional.
 const HEAL_CURVE=Object.freeze([[0,0],[2000,200],[3500,284],[5000,336],[9179,451],[10408,475]]);
@@ -1066,9 +1080,9 @@ function clampBaseHit(value){return Math.max(MIN_HIT,Math.min(MAX_HIT,Math.round
 function rollDamage(attack,defense,troops,roll,isStrategy){
   const troopsFactor=damageTroopFactor(troops);
   if(isStrategy){
-    const draw=Math.pow(roll,LEGACY_STRATEGY_MODEL.attackPivot/attack);
-    const guard=1/(1+defense/LEGACY_STRATEGY_MODEL.defenseScale);
-    return clampBaseHit(MIN_HIT+(MAX_HIT-MIN_HIT)*draw*guard*troopsFactor);
+    const m=STRATEGY_MODEL,pivot=Math.max(125,m.pivot+m.pivotSlope*(attack-179));
+    const center=m.ceiling/(1+Math.pow(Math.max(0,defense)/pivot,m.exponent));
+    return Math.max(1,Math.round(center*strategyTroopFactor(troops)*(1+m.spread*(2*roll-1))));
   }
   const center=DAMAGE_MODEL.physicalEvenBase+DAMAGE_MODEL.physicalStatGap*(attack-defense);
   const randomFactor=1+DAMAGE_MODEL.physicalRandomSpread*(2*roll-1);
@@ -1286,7 +1300,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         case 'group': group(a,b);break;
         case 'onceGroup': if(!used.has(op)){used.add(op);group(a,[b]);}break;
         case 'repeatGroup': group(a,c);if(!done&&rng()<b)group(a,c);break;
-        case 'hit': if(alive(j))deal(i,j,a,b,name,c?scaledSkillRate(1,attr(i,c)):1);break;
+        case 'hit': if(alive(j))deal(i,j,a,b,name,1,null,c);break;
         case 'heal': recover(i,j,a,name,b);break;
         case 'status': if(alive(j)&&(c===1||rng()<c))apply(i,j,a,b,d?{amount:e?scaledSkillRate(d,attr(i,e)):d}:{},name);break;
         case 'buff': if(alive(j))effect(i,j,a,d?scaledSkillRate(b,attr(i,d)):b,c,name,e??1);break;
@@ -1373,7 +1387,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(turn<=4&&has(i,'気勢衝天')&&rng()<.80){
       for(const [stat,key] of [['bravery','physicalOut'],['intelligence','strategyOut']]){
         const j=enemy(i).sort((a,b)=>attr(b,stat)-attr(a,stat)||a-b)[0];
-        if(j!=null)effect(i,j,key,-scaledSkillRate(.30,attr(i,'bravery')),1,'気勢衝天');
+        if(j!=null)effect(i,j,key,-Math.min(.95,Math.max(.30,.514+(attr(i,'bravery')-381)*.01/13)),1,'気勢衝天');
       }
     }
     if(has(i,'死中求活')&&turn===5){for(const j of enemy(i))if(!done)deal(i,j,'physical',1.25+.12*(counts[i].get('死中求活')??0),'死中求活');}
@@ -1690,7 +1704,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const buff=revival[j];
     if(!done&&loss>0&&alive(j)&&buff&&buff.expires>=turn&&rng()<.50)recover(buff.source,j,.66,'所領役帳・回生');
   }
-  function deal(i,j,type,listedRate,label,conditionScale=1,kind=null){
+  function deal(i,j,type,listedRate,label,conditionScale=1,kind=null,dependencyKey=null){
     if(j==null||!alive(j)||done)return false;
     const noSword=kind!=='echo'&&liveEffects(i,'noSword')[0];
     if(noSword&&alive(noSword.source)){
@@ -1723,7 +1737,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const defense=attr(j,isStrategy?'intelligence':'leadership')*(1-Math.min(.90,extra(i,'pierce')));
     const roll=rng(), hiyoku=label==='比翼連理'&&isStrategy;
     const value=hiyoku?hiyokuBase(attack,defense,troops[i],roll):rollDamage(attack,defense,troops[i],roll,isStrategy);
-    const statKey=DEPENDENT_SKILL_DAMAGE[label]?.[type];
+    const statKey=dependencyKey??DEPENDENT_SKILL_DAMAGE[label]?.[type];
     const rate=hiyoku?hiyokuRate(listedRate,attack,conditionScale):scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
     const has72=has(i,'七十二の計');
     const critChance=Math.min(1,(isStrategy?(has72 ? .50:0)+waterStacks[i]*.05+extra(i,'strategyCrit'):.02*minor(i,'豪勇')+extra(i,'crit'))+traitValue(i,'crit',traitType));
@@ -2383,7 +2397,6 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       for(const name of buckets[i].command){
         if(done)break;
         if(name==='罵詈雑言')castInsults(i);
-        else if(name==='風林火山')castShingenFlag(i);
         else if(name==='戦意消沈'&&(turn===1||turn===3)){
           const j=pick(enemy(i).filter(k=>turn===1||k!==commands.get(i)));
           if(j==null)continue;
@@ -2402,6 +2415,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(done||!alive(i))continue;
       if(has(i,'軍神')&&commanderSkill(i,'軍神'))gainWarGod(i);
       doctrineBeforeAction(i);
+      if(!done&&alive(i)&&has(i,'風林火山'))castShingenFlag(i);
+      if(done||!alive(i))continue;
       resolveDelayed(i);
       if(done)break;
       const rest=rests[i];
