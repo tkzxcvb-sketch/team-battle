@@ -1053,6 +1053,13 @@ function damageTroopFactor(troops){
   const ratio=Math.max(0,Math.min(1,troops/MAX_TROOPS));
   return DAMAGE_MODEL.troopBonusFloor+(1-DAMAGE_MODEL.troopBonusFloor)*Math.pow(Math.sin(Math.PI*ratio/2),DAMAGE_MODEL.troopPower);
 }
+// Empirical recovery curve: low troop domain from published observations; high domain provisional.
+const HEAL_CURVE=Object.freeze([[0,0],[2000,200],[3500,284],[5000,336],[9179,451],[10408,475]]);
+function healTroopBase(troops){
+  const t=Math.max(0,troops);for(let k=1;k<HEAL_CURVE.length;k++){const [x,y]=HEAL_CURVE[k], [px,py]=HEAL_CURVE[k-1];if(t<=x)return py+(y-py)*(t-px)/(x-px);}
+  return HEAL_CURVE.at(-1)[1];
+}
+function healPotency(rate,stat,troops){return rate*(1.02*Math.max(0,stat)+healTroopBase(troops));}
 function clampBaseHit(value){return Math.max(MIN_HIT,Math.min(MAX_HIT,Math.round(value)));}
 // Provisional: the effective bravery-leadership gap shifts the common physical center,
 // not just the odds of rolling high. A normal attack uses that same base at 100%.
@@ -1125,7 +1132,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const extras=Array.from({length:6},()=>[]);
   const counts=Array.from({length:6},()=>new Map());
   const prepared=Array.from({length:6},()=>new Map()), cooldown=Array.from({length:6},()=>new Map());
-  const recipeRests=Array(6).fill(null);
+  const recipeRests=Array(6).fill(null),openingHeal=Array(6).fill(null);
   const status=Array.from({length:6},()=>new Map()), rests=Array(6).fill(null), acted=new Set();
   const commands=new Map(), delayedFlanks=Array(6).fill(0), comboExpiry=Array(6).fill(0);
   const tauntTargets=Array(6).fill(null);
@@ -1318,7 +1325,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         case 'conflict': {const prior=status[j].has('confusion');deal(i,j,'strategy',a,name,scaledSkillRate(1,attr(i,'intelligence')));apply(i,j,'confusion',1,{},name);
           const other=prior&&pick(enemy(i).filter(k=>k!==j));if(other!==false&&other!=null){deal(other,j,attr(other,'bravery')>=attr(other,'intelligence')?'physical':'strategy',b,name);}break;}
         case 'hits': {const count=c+Math.floor(rng()*(d-c+1));for(let n=0;n<count&&alive(j)&&!done;n++)deal(i,j,a,b,name);break;}
-        case 'rest': recipeRests[j]={source:i,due:turn+1,rate:a,stat:b,name};break;
+        case 'rest': recipeRests[j]={source:i,due:turn+1,rate:a,stat:b,name,snapshot:healSnapshot(i,b)};break;
         case 'thunderHit': {const prior=status[j].has('paralysis');deal(i,j,'physical',2.28,name);apply(i,j,'paralysis',2,{},name);if(prior)effect(i,i,'crit',.50,2,name);break;}
         case 'factionTaunt': if(troops[i]===troops[byLowestTroops(i)[0]])recover(i,i,2.78,name,'leadership');else group('enemy23',[['status','taunt',1,1],['status','lure',1,1]]);break;
         case 'kijo': if(bump(i,name+':'+j)>=1&&commanderSkill(i,name)&&rng()<scaledProcChance(.15,attr(i,'bravery')))apply(i,j,'stun',1,{},name);break;
@@ -1370,16 +1377,16 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
     }
     if(has(i,'死中求活')&&turn===5){for(const j of enemy(i))if(!done)deal(i,j,'physical',1.25+.12*(counts[i].get('死中求活')??0),'死中求活');}
-    if(has(i,'按甲休兵'))recover(i,i,1.40,'按甲休兵',null);
-    if(has(i,'休養'))recover(i,i,1,'休養',null);
+    if(has(i,'按甲休兵'))recover(i,i,1.40,'按甲休兵',null,openingHeal[i]?.none);
+    if(has(i,'休養'))recover(i,i,1,'休養',null,openingHeal[i]?.none);
     if(has(i,'大器の萌芽')&&turn>=5)for(const j of sampleTargets(allies(i),2,0))recover(i,j,1.08,'大器の萌芽');
-    if(has(i,'非常の器')&&turn>=3&&turn<=5)for(const j of allies(i))recover(i,j,.66,'非常の器');
+    if(has(i,'非常の器')&&turn>=3&&turn<=5)for(const j of allies(i))recover(i,j,.66,'非常の器','intelligence',openingHeal[i]?.intelligence);
     if(has(i,'戮力同心')&&rng()<scaledProcChance(.34,attr(i,'leadership'))){
       recover(i,i,.82,'戮力同心','leadership');
       for(const j of sampleTargets(allies(i).filter(k=>k!==i),byLowestTroops(i)[0]===i?1:2,0))recover(i,j,.82,'戮力同心','leadership');
     }
     const rest=recipeRests[i];
-    if(rest&&rest.due<=turn){recipeRests[i]=null;recover(rest.source,i,rest.rate,rest.name+'・休養',rest.stat);}
+    if(rest&&rest.due<=turn){recipeRests[i]=null;recover(rest.source,i,rest.rate,rest.name+'・休養',rest.stat,rest.snapshot);}
   }
   function recipeAfter(i){
     if(!alive(i)||done||!has(i,'毘沙門天')||rng()>=scaledProcChance(.40,attr(i,'bravery')))return;
@@ -1857,12 +1864,12 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     events.push({...details,attacker:i,target:j,hit,loss,left:troops[j],injuries});
     return loss;
   }
-  // The potency curve is unchanged; only recoverable troops can be restored.
-  function recover(i,j,rate,label,stat='intelligence'){
+  // Direct heals use current stats, rest effects retain their application-time snapshot.
+  function healSnapshot(i,stat='intelligence'){return {troops:troops[i],stat:stat==null?0:attr(i,stat)};}
+  function recover(i,j,rate,label,stat='intelligence',snapshot=null){
     if(j==null||!alive(j)||done)return;
-    const force=.4+.6*Math.sqrt(troops[i]/MAX_TROOPS);
-    const rankHeal=rankEffects[i];
-    const raw=Math.round((120+1.8*(stat==null?150:attr(i,stat)))*force*rate*(1+rankHeal)*Math.max(0,1+extra(j,'healIn')));
+    const basis=snapshot??healSnapshot(i,stat),rankHeal=rankEffects[i];
+    const raw=Math.round(healPotency(rate,basis.stat,basis.troops)*(1+rankHeal)*Math.max(0,1+extra(j,'healIn')));
     return restore(i,j,raw,label,rankHeal);
   }
   function restore(i,j,raw,label,rankHeal=0){
@@ -1967,7 +1974,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         for(j of group){
           recover(i,j,.60,name);
           if(commanderSkill(i,name)){const add=fighters[j].boosts??(fighters[j].boosts={});const inc=6*attr(i,'intelligence')/150;add.bravery=(add.bravery??0)+inc;add.intelligence=(add.intelligence??0)+inc;note(who(j)+' の武勇・知略が上昇（大将技・仮補正）');}
-          rests[j]={source:i,due:turn+(acted.has(j)?1:0)};
+          rests[j]={source:i,due:turn+(acted.has(j)?1:0),snapshot:healSnapshot(i,'intelligence')};
           note(who(j)+' に休養（次の行動時に回復）');
         }
         break;
@@ -2199,14 +2206,16 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(name==='千成瓢箪'){
         const count=rng()<(commanderSkill(i,name) ? .70:.35)?3:2;
         note(who(i)+' の「千成瓢箪」発動',true);
-        for(const j of byLowestTroops(i).slice(0,count))recover(i,j,.76,name);
+        const snapshot=healSnapshot(i);
+        for(const j of byLowestTroops(i).slice(0,count))recover(i,j,.76,name,'intelligence',snapshot);
       }else if(name==='恵風和雨'){
         const odd=turn%2===1;
         const charm=Object.hasOwn(KEIFUU_CHARM,fighters[i].name)?KEIFUU_CHARM[fighters[i].name]:null;
         const chance=odd?(charm==null?0:scaledProcChance(.20,charm)):.80;
         if(chance&&rng()<chance){
           note(who(i)+' の「恵風和雨」発動',true);
-          for(const j of byLowestTroops(i).slice(0,2))recover(i,j,1.22,name);
+          const snapshot=healSnapshot(i);
+          for(const j of byLowestTroops(i).slice(0,2))recover(i,j,1.22,name,'intelligence',snapshot);
         }
       }
     }
@@ -2362,7 +2371,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   for(turn=1;turn<=TURN_LIMIT;turn++){
     events=[];acted.clear();receivedNormal.fill(false);dealtThisTurn.fill(false);receivedHeal.fill(false);
     if(turn>1)for(const i of ids)wounded[i]-=woundAttrition(wounded[i]);
-    if(turn===1){prepareRankTraits();prepareDoctrines();prepareNewTactics();}
+    if(turn===1){prepareRankTraits();prepareDoctrines();prepareNewTactics();for(const i of ids)openingHeal[i]={none:healSnapshot(i,null),intelligence:healSnapshot(i,'intelligence'),leadership:healSnapshot(i,'leadership')};}
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
     secondaryRound();
     const order=ids.filter(alive).map(i=>({i,tie:rng()}));
@@ -2396,9 +2405,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       resolveDelayed(i);
       if(done)break;
       const rest=rests[i];
-      if(rest&&rest.due<=turn){rests[i]=null;recover(rest.source,i,.76,'休養');}
+      if(rest&&rest.due<=turn){rests[i]=null;recover(rest.source,i,.76,'休養','intelligence',rest.snapshot);}
       const rifle=rifleSource[side(i)];
-      if(rifle!=null&&[1,2,5,6].includes(turn))recover(rifle,i,.48,'鉄砲僧兵・休養','leadership');
+      if(rifle!=null&&[1,2,5,6].includes(turn))recover(rifle,i,.48,'鉄砲僧兵・休養','leadership',openingHeal[rifle]?.leadership);
       actionHealing(i);
       if(has(i,'水の如し'))waterBeforeAction(i);
       if(done)break;
