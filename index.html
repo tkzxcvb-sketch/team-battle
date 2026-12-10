@@ -601,7 +601,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "攻勢Ⅰ":["out",0.01,"team","all"],
 "攻勢Ⅱ":["out",0.013000000000000001,"team","all"],
 "昇り龍":["unit"],
-"材徳兼備":["pending"],
+"材徳兼備":["special"],
 "槍砲術Ⅱ":["unit"],
 "槍術Ⅱ":["unit"],
 "槍術Ⅲ":["unit"],
@@ -1805,7 +1805,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const normalFocus=type==='normal'||kind==='normal'?warGodBonus(i):0;
     const onceOut=phase==='active'&&!isStrategy?liveEffects(i,'nextActiveOut').filter(b=>b.name!==label):[];
     const matasa=type==='normal'||kind==='normal'?extra(i,'matasa'):0;
-    const extraOut=extra(i,'out')+extra(i,isStrategy?'strategyOut':'physicalOut')+((type==='normal'||kind==='normal')?extra(i,'normalOut')+matasa:0)+(phase==='active'&&fighters[i].skills?.[0]===label&&has(i,'奇策制勝')?scaledSkillRate(.28,attr(i,'intelligence')):0)+onceOut.reduce((n,b)=>n+b.amount,0)+(isPursuit?extra(i,'pursuitOut'):0)+(phase==='active'?extra(i,'activeOut'):0);
+    const zaitoku=liveEffects(i,'zaitokuNextDamage')[0];
+    const extraOut=(zaitoku?.amount??0)+extra(i,'out')+extra(i,isStrategy?'strategyOut':'physicalOut')+((type==='normal'||kind==='normal')?extra(i,'normalOut')+matasa:0)+(phase==='active'&&fighters[i].skills?.[0]===label&&has(i,'奇策制勝')?scaledSkillRate(.28,attr(i,'intelligence')):0)+onceOut.reduce((n,b)=>n+b.amount,0)+(isPursuit?extra(i,'pursuitOut'):0)+(phase==='active'?extra(i,'activeOut'):0);
     const incomingOnce=liveEffects(j,'nextIn').concat(liveEffects(j,isStrategy?'nextStrategyIn':'nextPhysicalIn'));
     const extraIn=extra(j,'in')+((type==='normal'||kind==='normal')?extra(j,'normalIn'):0)+extra(j,isStrategy?'strategyIn':'physicalIn')+(isPursuit?extra(j,'pursuitIn'):0)+(phase==='active'?extra(j,'activeIn'):0)+(phase==='active'||isPursuit?extra(j,'skillIn'):0)+incomingOnce.reduce((n,b)=>n+b.amount,0);
     for(const b of incomingOnce)consumeEffect(j,b);
@@ -1815,6 +1816,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const extraScale=Math.max(0,1-(hitDebuff?.amount??0))*Math.max(.05,1-extraIn)*(has(j,'御旗楯無')&&rng()<scaledProcChance(.40,attr(j,'bravery'))?Math.max(.05,1-scaledSkillRate(.40,attr(j,'intelligence'))):1)*(has(j,'盤石耽々')?Math.max(.05,1-scaledSkillRate(.09+.04*(turn-1),attr(j,'leadership'))):1);
     const counselDown=Math.min(.95,counselGuards[j].filter(b=>b.expires>=turn).reduce((sum,b)=>sum+b.amount,0));
     let hit=Math.max(0,Math.round(value*rate*(Math.max(0,1-(status[i].get('damageDown')?.amount??0)))*troopScale*(1+windUp)*(1-mountainDown)*(1-tauntReduction)*(1+rankOut)*(1-rankIn)*(1+critBonus)*(1-wisdomDown)*Math.max(0,reportScale+normalFocus+extraOut)*extraScale*(1-teachingDown)*(1-counselDown)*(1+swordOut)*Math.max(0,1-traitIn)));
+    if(hit>0&&zaitoku){consumeEffect(i,zaitoku);note(who(i)+' の「材徳兼備」：次の与ダメージ＋'+percentRate.format(zaitoku.amount),true);}
     const merc=liveEffects(j,'mercenary')[0];
     if(merc&&hit){const absorbed=Math.min(merc.amount,hit);merc.amount-=absorbed;hit-=absorbed;
       if(!merc.amount)consumeEffect(j,merc);
@@ -2451,6 +2453,18 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(trait(i,'上下一心'))for(const j of sampleTargets(allies(i),2,.50))firstShield[j]=1;
     }
   }
+  function applyTurnStartRankTraits(){
+    for(const i of ids){
+      if(!alive(i)||!trait(i,'材徳兼備'))continue;
+      const amount=scaledSkillRate(.28,attr(i,'intelligence'));
+      for(const j of allies(i).filter(k=>k!==i)){
+        if((counts[j].get('材徳兼備・付与回数')??0)>=2||rng()>=.40)continue;
+        bump(j,'材徳兼備・付与回数');
+        effect(i,j,'zaitokuNextDamage',amount,9,'材徳兼備',2);
+        note(who(i)+' の「材徳兼備」：'+who(j)+' に次の与ダメージ＋'+percentRate.format(amount)+'を付与（'+counts[j].get('材徳兼備・付与回数')+'/2回）',true);
+      }
+    }
+  }
   // Do not mutate caller-owned fighter data; opening and temporary stats are separate.
   fighters=fighters.map((f,i)=>({...f,...opening[i],boosts:{}}));
   for(turn=1;turn<=TURN_LIMIT;turn++){
@@ -2458,6 +2472,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(turn>1)for(const i of ids)wounded[i]-=woundAttrition(wounded[i]);
     if(turn===1){prepareRankTraits();prepareDoctrines();prepareNewTactics();for(const i of ids)openingHeal[i]={none:healSnapshot(i,null),intelligence:healSnapshot(i,'intelligence'),leadership:healSnapshot(i,'leadership')};}
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
+    applyTurnStartRankTraits();
     secondaryRound();
     const order=ids.filter(alive).map(i=>({i,tie:rng()}));
     const faster=(a,b)=>extra(b.i,'priority')-extra(a.i,'priority')||attr(b.i,'speed')-attr(a.i,'speed')||a.tie-b.tie||a.i-b.i;
