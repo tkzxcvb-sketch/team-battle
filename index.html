@@ -4,6 +4,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-10T12:45:00+09:00">2026/12/10 12:45</time><span>武将特性の覇王を実装</span></li>
     <li><time datetime="2026-12-10T12:38:00+09:00">2026/12/10 12:38</time><span>武将特性の波風を実装</span></li>
     <li><time datetime="2026-12-10T12:33:00+09:00">2026/12/10 12:33</time><span>更新履歴を追加</span></li>
     <li><time datetime="2026-12-10T12:26:00+09:00">2026/12/10 12:26</time><span>武将特性「虚実」を実装</span></li>
@@ -667,7 +668,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "血気Ⅰ":["out",0.016,"self","physical"],
 "血気Ⅱ":["out",0.022000000000000002,"self","physical"],
 "血気Ⅲ":["out",0.027999999999999997,"self","physical"],
-"覇王":["pending"],
+"覇王":["special"],
 "謀攻Ⅱ":["out",0.03,"team","strategy"],
 "越後の龍":["special"],
 "足軽大将":["unit"],
@@ -1790,6 +1791,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const wall=liveEffects(j,'shield').find(b=>b.amount>0);
     if(wall&&rng()<wall.chance){if(!--wall.amount)consumeEffect(j,wall);note(who(j)+' は鉄壁で「'+label+'」を無効');return false;}
     if(wall&&wall.name==='相模の獅子'&&commanderSkill(wall.source,wall.name))recover(wall.source,j,.40,wall.name);
+    if(done)return false;
     const isStrategy=type==='strategy',traitType=isStrategy?'strategy':'physical';
     const powerUser=i;
     const attack=attr(powerUser,isStrategy?'intelligence':'bravery');
@@ -1975,7 +1977,17 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(allies(j).some(k=>has(k,'比翼連理')))savedHealing[side(j)]+=amt*.75;
       if(has(j,'水の如し')&&!receivedHeal[j]){receivedHeal[j]=true;gainWaterStack(j);}
     }
+    if(amt>0&&trait(j,'覇王'))applyHaou(j,amt);
     return {raw,amt};
+  }
+  function applyHaou(i,restored){
+    if(done||!alive(i))return;
+    const amount=Math.floor(Math.min(restored,troops[i])*.10);
+    if(amount<=0)return;
+    const j=pick(enemy(i));
+    if(j==null)return;
+    takeDamage(i,j,amount,{label:'覇王',directTroopLoss:true});
+    if(!alive(leader(j))){outcome=side(i)===0?'w':'l';done=true;}
   }
   function cleanse(j,count){
     if(j==null)return;
@@ -2572,7 +2584,9 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(rest&&rest.due<=turn){rests[i]=null;recover(rest.source,i,.76,'休養','intelligence',rest.snapshot);}
       const rifle=rifleSource[side(i)];
       if(rifle!=null&&[1,2,5,6].includes(turn))recover(rifle,i,.48,'鉄砲僧兵・休養','leadership',openingHeal[rifle]?.leadership);
+      if(done)break;
       actionHealing(i);
+      if(done)break;
       if(has(i,'水の如し'))waterBeforeAction(i);
       if(done)break;
       if(status[i].has('paralysis')&&!extra(i,'insight')&&rng()<.30){doctrineInterrupted(i);note(who(i)+' は麻痺で行動できない');continue;}
@@ -2727,9 +2741,9 @@ function renderLog(record){
         list.append(li);continue;
       }
       li.append((e.label?e.label+'｜':'')+label(e.attacker)+' → '+label(e.target)+'：');
-      appendLogNumber(li,'loss',e.hit);
-      li.append('ダメージ（残り '+fmt(e.left)+'）');
-      if(e.loss<e.hit){li.append('／実損 ');appendLogNumber(li,'loss',e.loss);}
+      appendLogNumber(li,'loss',e.directTroopLoss?e.loss:e.hit);
+      li.append((e.directTroopLoss?'兵力損失（残り ':'ダメージ（残り ')+fmt(e.left)+'）');
+      if(!e.directTroopLoss&&e.loss<e.hit){li.append('／実損 ');appendLogNumber(li,'loss',e.loss);}
       li.append((e.skillRate==null?'':'｜戦法倍率 '+percentRate.format(e.skillRate)+(e.skillRate!==e.baseRate?'（基準 '+percentRate.format(e.baseRate)+'）':''))+(e.troopScale!=null&&e.troopScale!==1?'｜兵種補正×'+e.troopScale.toFixed(2):'')+(e.windUp?'｜風 ＋'+percentRate.format(e.windUp):'')+(e.mountainDown?'｜山 −'+percentRate.format(e.mountainDown):'')+(e.tauntReduction?'｜罵詈雑言 −'+percentRate.format(e.tauntReduction):'')+(e.rankOut?'｜ランク与ダメ＋'+percentRate.format(e.rankOut):'')+(e.rankIn?'｜ランク被ダメ−'+percentRate.format(e.rankIn):'')+(e.critBonus?'｜'+(e.critKind??'奇策')+'＋'+percentRate.format(e.critBonus):'')+(e.teachingUp?'｜兵学 与'+(e.teachingUp>0?'＋':'−')+percentRate.format(Math.abs(e.teachingUp)):'')+(e.teachingDown?'｜兵学 被−'+percentRate.format(e.teachingDown):'')+(e.wisdomDown?'｜知者楽水 被−'+percentRate.format(e.wisdomDown):'')+(e.wisdomOut?'｜知者楽水 与−5％':'')+(e.deepDown?'｜深慮遠謀 与−'+percentRate.format(e.deepDown):'')+(e.chainApplied?'｜兵勢連鎖 ＋'+percentRate.format(e.chainApplied):'')+(e.traitOut?'｜武将特性 与＋'+percentRate.format(e.traitOut):'')+(e.traitIn?'｜武将特性 被−'+percentRate.format(e.traitIn):'')+(e.swordOut?'｜剣豪 与＋'+percentRate.format(e.swordOut):'')+(e.extraOut?'｜戦法与補正 '+percentRate.format(e.extraOut):'')+(e.extraIn?'｜戦法被補正 '+percentRate.format(-e.extraIn):'')+(e.normalFocus?'｜軍神 ＋'+percentRate.format(e.normalFocus):'')+(e.counselDown?'｜直諫敢行 −'+percentRate.format(e.counselDown):'')+(e.shared?'｜味方に'+fmt(e.shared)+'分担':''));
       if(e.left===0){li.className='defeat';li.append(e.target===0||e.target===3?'｜大将撃破':'｜兵力0');}
       list.append(li);
