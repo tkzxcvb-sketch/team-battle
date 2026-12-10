@@ -4,6 +4,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-10T20:31:50+09:00">2026/12/10 20:31</time><span>S6新武将4名（佐々成政・長宗我部国親・土居清良・小早川秀包）と固有戦法を仮実装</span></li>
     <li><time datetime="2026-12-10T19:18:00+09:00">2026/12/10 19:18</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-10T18:02:00+09:00">2026/12/10 18:02</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-10T13:07:00+09:00">2026/12/10 13:07</time><span>斉射の発動順とダメージ元を戦報で確認（挙動の変更なし）</span></li>
@@ -64,10 +65,16 @@ const roster = [
   "成田甲斐", "明智光秀", "本多忠勝", "本多正信", "本願寺顕如", "松永久秀", "柳生宗厳", "柴田勝家",
   "榊原康政", "毛利元就", "毛利隆元", "相馬盛胤", "石川数正", "福島正則", "立花誾千代", "立花道雪",
   "竹中半兵衛", "織田信長", "豊臣秀吉", "酒井忠次", "鈴木佐大夫", "長宗我部元親", "飯富虎昌", "高橋紹運",
-  "黒田官兵衛", "龍造寺隆信"
+  "黒田官兵衛", "龍造寺隆信",
+  "長宗我部国親","佐々成政","土居清良","小早川秀包"
 ];
+const S6_PROVISIONAL=new Set(["長宗我部国親","佐々成政","土居清良","小早川秀包"]);
 // Sort the dropdown by the game's readings without changing IDs or default lineups.
 const warlordReadings=Object.freeze({
+  "長宗我部国親": "ちょうそかべくにちか",
+  "佐々成政": "さっさなりまさ",
+  "土居清良": "どいきよよし",
+  "小早川秀包": "こばやかわひでかね",
   "明智光秀": "あけちみつひで",
   "安宅冬康": "あたぎふゆやす",
   "石川数正": "いしかわかずまさ",
@@ -138,6 +145,10 @@ const warlordReadings=Object.freeze({
 const warlordCollator=new Intl.Collator('ja');
 const sortedRoster=roster.slice().sort((a,b)=>warlordCollator.compare(warlordReadings[a]??a,warlordReadings[b]??b)||warlordCollator.compare(a,b));
 const uniqueTactics = {
+  "長宗我部国親": ["野の虎","/wiki/general/chousokabekunichika/"],
+  "佐々成政": ["三階菅笠","/wiki/general/sassanarimasa/"],
+  "土居清良": ["南予の知将","/wiki/general/doikiyoyoshi/"],
+  "小早川秀包": ["雨夜手拍子","/wiki/general/kobayakawahidekane/"],
   "上杉謙信": ["軍神","/wiki/general/uesugikenshin/"],
   "柿崎景家": ["越後二天","/wiki/general/kakizakikageie/"],
   "宇佐美定満": ["越後流軍学","/wiki/general/usamisadamitsu/"],
@@ -215,7 +226,7 @@ const gearPool = [
   "威風凜々", "家中整序", "専横専断", "岐阜侍従", "帰還の凱歌", "弓調馬服", "御旗楯無", "忠勤励行",
   "恵風和雨", "戦々恐々", "戦意崩壊", "戦意消沈", "戮力同心", "所向無敵", "所領役帳", "按甲休兵",
   "援護射撃", "攻其不備", "攻守兼備", "敵陣攪乱", "文武両道", "有備無患", "槍の鈴", "槍弾正",
-  "機に乗ず", "武者の覚え", "死中求活", "殿軍奮戦", "母衣武者", "毘沙門天", "気勢衝天", "気炎万丈",
+  "即断即決", "機に乗ず", "武者の覚え", "死中求活", "殿軍奮戦", "母衣武者", "毘沙門天", "気勢衝天", "気炎万丈",
   "水攻干計", "沈魚落雁", "深慮遠謀", "燕飛", "独立独歩", "理非曲直", "生死一顧", "甲州流軍学",
   "甲斐弓騎兵", "疑心暗鬼", "百戦錬磨", "百術千慮", "百錬成鋼", "盤石耽々", "直諫敢行", "瞬息万変",
   "矢石飛交", "知者楽水", "破天の轟", "祓除", "神妙剣", "秋水一色", "竜騎兵", "糧米召上",
@@ -226,6 +237,7 @@ const gearPool = [
 ];
 // Hiragana sort keys for the Japanese gear menu; IDs remain the exact displayed names.
 const gearReadings=Object.freeze({
+  "即断即決": "そくだんそっけつ",
   "一上一下": "いちじょういちげ",
   "一六勝負": "いちろくしょうぶ",
   "一刀両断": "いっとうりょうだん",
@@ -512,7 +524,7 @@ const selectors=slots.map((names,t)=>{
     const label=document.createElement('label'), select=document.createElement('select');
     select.id='slot-'+slot;label.htmlFor=select.id;label.textContent=slot;
     select.setAttribute('aria-label','チーム '+names+'、'+slot+' の武将');
-    for(const name of sortedRoster)select.add(new Option(name,name));
+    for(const name of sortedRoster)select.add(new Option(name+(S6_PROVISIONAL.has(name)?'（仮実装）':''),name));
     select.value=picked[t][i];select.addEventListener('change',onLineupChange);
     const choice=document.createElement('div');choice.className='slot-choice';
     const identity=document.createElement('div');identity.className='identity';identity.id='identity-'+slot;
@@ -525,7 +537,7 @@ const selectors=slots.map((names,t)=>{
 
 
 // Lv.10 recipes, checked against the published in-game effect text.
-const CATALOG_TACTICS=Object.freeze({"一上一下":{"phase":"passive","rate":1,"to":"self","ops":[["buff","activeRate",0.12,9,null]]},"一六勝負":{"phase":"active","rate":0.4,"to":"self","ops":[["choice",[["group","enemy",[["hit","strategy",2.4,"intelligence"]]]],[["group","ally",[["heal",2.4,"intelligence"]]]]]]},"一刀両断":{"phase":"pursuit","rate":0.3,"to":"last","ops":[["hit","physical",3.16,null]]},"一力当先":{"phase":"active","rate":0.4,"to":"self","ops":[["buff","normalOut",0.5,2,null],["buff","cleave",0.7,2,null]]},"一行三昧":{"phase":"passive","rate":1,"to":"self","ops":[["buff","activeRate",0.14,9,null]]},"不意打ち":{"phase":"active","rate":0.45,"to":"enemy2","ops":[["randomControl",["seal","silence"],0.65]],"prepare":1},"五里霧中":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","confusion",2,1,0,null],["female",["buff","in",-0.06,2,null]]],"prepare":1},"以戦養戦":{"phase":"passive","rate":1,"to":"self","ops":[["buff","leechPhysical",0.25,9,null]]},"以逸待労":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","damageDown",1,1,0.26,"leadership"],["onceGroup","ally23",["heal",1.88,"leadership"]]],"prepare":1},"休養":{"phase":"passive","rate":1,"to":"self","ops":[]},"先制先登":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["hit","physical",1.22,null],["onceGroup","self",["buff","priority",1,1,null]]]},"先陣の勇":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",1.54,null],["speedStun",0.35,1],["group","self",[["buff","speed",20,2,null]]]]},"全力戦闘":{"phase":"passive","rate":1,"to":"self","ops":[]},"剛毅果断":{"phase":"active","rate":0.4,"to":"self","ops":[["buff","pursuitOut",0.35,3,null],["buff","activeIn",0.2,3,null]],"cool":1},"勇猛無比":{"phase":"active","rate":0.4,"to":"enemy","ops":[["group","self",[["buff","crit",0.25,2,null]]],["hit","physical",1.36,null],["scalingExtra",0.65,"speed",0.15,1.18]]},"南蛮渡来":{"phase":"active","rate":0.5,"to":"ally23","ops":[["christianHeal",1.44,1.72]],"prepare":1},"即断即決":{"phase":"pursuit","rate":0.35,"to":"self","ops":[["repeatGroup","enemy",0.5,[["dispel",2],["hit","strategy",2.06,"intelligence"]]]]},"参謀の助言":{"phase":"command","rate":1,"to":"allies","ops":[["buff","bravery",28,9,null],["buff","intelligence",28,9,null]]},"嚢沙之計":{"phase":"active","rate":0.3,"to":"enemy2","ops":[["dot","water",1.02,2,"intelligence"],["buff","strategyIn",-0.3,2,null]]},"回山倒海":{"phase":"pursuit","rate":0.35,"to":"enemy","ops":[["hit","physical",1.04,null],["dot","rout",0.94,2,"bravery"]]},"堅忍不抜":{"phase":"passive","rate":1,"to":"self","ops":[]},"境目奮戦":{"phase":"pursuit","rate":0.35,"to":"enemyLow","ops":[["hit","strategy",2.6,"intelligence"],["buff","healIn",-0.3,1,null]]},"大器の萌芽":{"phase":"command","rate":1,"to":"ally2","ops":[]},"大智不智":{"phase":"active","rate":0.3,"to":"enemy2","ops":[["dot","despair",1.04,2,"intelligence"],["buff","physicalIn",-0.2,2,null]]},"奇策縦横":{"phase":"active","rate":0.3,"to":"enemies","ops":[["hit","strategy",2.54,"intelligence"]],"prepare":1},"奇謀独断":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","silence",2,1,0,null]],"prepare":1},"奪気":{"phase":"active","rate":0.45,"to":"enemy2","ops":[["dispel",2],["onceGroup","self",["buff","intelligence",28,3,null]]]},"奮戦":{"phase":"active","rate":0.35,"to":"self","ops":[["combo"],["status","damageDown",1,1,0.15,null]]},"妖怪退治":{"phase":"active","rate":0.35,"to":"enemy","ops":[["dispel",1],["hit","physical",2.56,null]]},"威風凜々":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["hit","physical",2.38,null],["hitDebuff",0.42,2,2]]},"岐阜侍従":{"phase":"active","rate":0.35,"to":"enemy","ops":[["gifu"]]},"帰還の凱歌":{"phase":"active","rate":0.45,"to":"ally2","ops":[["lowHeal",1.32,1.72]]},"弓調馬服":{"phase":"active","rate":0.4,"to":"enemy","ops":[["bowDebuff"]]},"御旗楯無":{"phase":"passive","rate":1,"to":"self","ops":[]},"忠勤励行":{"phase":"active","rate":0.35,"to":"enemy","ops":[["group","ally2",[["buff","physicalOut",0.15,2,null]]],["hit","physical",2.96,null]],"prepare":1},"戦々恐々":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",1.66,null],["hit","strategy",1.66,"intelligence"],["status","speedDown",2,1,20,null]]},"戦意崩壊":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["status","guardDown",2,1,65,null],["status","intelligenceDown",2,1,65,null],["group","ownLeader",[["shield",2,2,1,true]]]]},"戮力同心":{"phase":"command","rate":1,"to":"self","ops":[]},"所向無敵":{"phase":"active","rate":0.3,"to":"enemies","ops":[["hit","physical",2.54,null]],"prepare":1},"按甲休兵":{"phase":"passive","rate":1,"to":"self","ops":[]},"攻守兼備":{"phase":"active","rate":0.4,"to":"enemy","ops":[["attackCounterGuard"]]},"文武両道":{"phase":"passive","rate":1,"to":"self","ops":[]},"有備無患":{"phase":"active","rate":0.45,"to":"ally2","ops":[["heal",1.08,"intelligence"]]},"槍の鈴":{"phase":"pursuit","rate":0.35,"to":"enemy","ops":[["hit","physical",2.32,null],["from",3,["group","self",[["heal",0.54,"bravery"]]]]]},"槍弾正":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",1.72,null],["status","silence",1,1,0,null]]},"武者の覚え":{"phase":"active","rate":0.3,"to":"enemies","ops":[["routOrHit"]]},"死中求活":{"phase":"passive","rate":1,"to":"self","ops":[]},"毘沙門天":{"phase":"passive","rate":1,"to":"self","ops":[]},"気勢衝天":{"phase":"command","rate":1,"to":"self","ops":[]},"気炎万丈":{"phase":"command","rate":1,"to":"enemy2","ops":[["buff","sealOpening",1,3,null]]},"水攻干計":{"phase":"active","rate":0.3,"to":"enemies","ops":[["dot","water",0.98,2,"intelligence"],["buff","healIn",-1,2,null]],"prepare":1},"燕飛":{"phase":"active","rate":0.4,"to":"enemy","ops":[["status","guardDown",2,1,60,"bravery"],["hit","physical",2.2,null]]},"独立独歩":{"phase":"passive","rate":1,"to":"self","ops":[["buff","pursuitRate",0.17,9,null]]},"理非曲直":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["hit","physical",1.92,null],["status","confusion",1,1,0,null]]},"甲州流軍学":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","strategy",1.86,"intelligence"],["group","allyOther",[["shield",1,1]]]]},"疑心暗鬼":{"phase":"passive","rate":1,"to":"self","ops":[]},"百戦錬磨":{"phase":"passive","rate":1,"to":"self","ops":[["buff","bravery",42,9,null],["buff","intelligence",42,9,null],["buff","leadership",42,9,null],["buff","speed",42,9,null]]},"百術千慮":{"phase":"active","rate":0.45,"to":"self","ops":[["multiRecover"]]},"百錬成鋼":{"phase":"passive","rate":1,"to":"self","ops":[["buff","bravery",35,9,null],["buff","intelligence",35,9,null],["buff","leadership",35,9,null],["buff","speed",35,9,null]]},"盤石耽々":{"phase":"passive","rate":1,"to":"self","ops":[]},"瞬息万変":{"phase":"active","rate":0.45,"to":"enemy","ops":[["conflict",1.62,1.58]]},"矢石飛交":{"phase":"active","rate":0.4,"to":"enemy","ops":[["hits","physical",0.84,2,4]]},"破天の轟":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["dot","fire",1.05,2,"intelligence"],["status","guardDown",2,1,20,null]],"prepare":1},"祓除":{"phase":"active","rate":0.45,"to":"ally2","ops":[["buff","bravery",24,2,null],["buff","intelligence",24,2,null],["buff","speed",24,2,null],["cleanse",2]]},"神妙剣":{"phase":"passive","rate":1,"to":"self","ops":[]},"秋水一色":{"phase":"active","rate":0.35,"to":"self","ops":[["group","selfAndOther",[["buff","strategyOut",0.2,2,null]]],["group","enemy2",[["hit","strategy",1.48,"intelligence"]]]],"prepare":1},"紅蓮の炎":{"phase":"active","rate":0.35,"to":"enemies","ops":[["hit","strategy",1.04,"intelligence"],["dot","fire",0.74,2,"intelligence"]],"prepare":1},"縦横馳突":{"phase":"active","rate":0.4,"to":"self","ops":[["combo"],["immunity","seal",1]]},"腹中鱗甲":{"phase":"passive","rate":1,"to":"self","ops":[]},"自立の志":{"phase":"active","rate":0.4,"to":"self","ops":[["group","enemies",[["status","taunt",2,1,0,null]]],["percentStat","leadership",0.55,2]]},"草木皆兵":{"phase":"active","rate":0.5,"to":"self","ops":[["group","enemy2",[["hit","strategy",1.42,null]]],["group","ally2",[["heal",1.06,"intelligence"]]]],"prepare":1},"荷駄崩し":{"phase":"active","rate":0.4,"to":"enemy2","ops":[["hit","strategy",1.34,"intelligence"],["buff","healIn",-0.4,1,null]]},"融通自在":{"phase":"active","rate":0.45,"to":"allyOther","ops":[["buff","activeRate",0.12,2,null,2]]},"血戦奮闘":{"phase":"passive","rate":1,"to":"self","ops":[["buff","healIn",0.6,9,null],["buff","crit",0.4,9,null]]},"警戒周到":{"phase":"command","rate":1,"to":"ally2","ops":[["buff","in",0.22,4,null]]},"金城湯池":{"phase":"active","rate":0.4,"to":"self","ops":[["group","enemy23",[["status","lure",1,1,0,null]]],["buff","skillIn",0.15,1,"intelligence"],["rest",0.78,"intelligence"]]},"金鼓連天":{"phase":"active","rate":0.4,"to":"self","ops":[["buff","activeOut",0.48,3,null],["buff","pursuitIn",0.25,3,null]],"cool":1},"鉄砲猛撃":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["hit","strategy",1.02,"intelligence"],["status","damageDown",2,1,0.12,null]]},"闇討ち":{"phase":"active","rate":0.45,"to":"enemyLeader","ops":[["hit","physical",3.32,null]],"prepare":1},"陣形崩し":{"phase":"active","rate":0.35,"to":"enemy23","ops":[["status","guardDown",2,1,48,"bravery"],["status","intelligenceDown",2,1,48,"bravery"],["hit","physical",1.02,null]],"prepare":1},"離心の計":{"phase":"active","rate":0.35,"to":"enemyLeader","ops":[["hit","physical",2.52,null],["status","damageDown",2,1,0.5,null]],"prepare":1},"雷神斬り":{"phase":"passive","rate":1,"to":"self","ops":[]},"霹靂一撃":{"phase":"active","rate":0.35,"to":"enemy","ops":[["thunderHit"]]},"静動自在":{"phase":"active","rate":0.3,"to":"laterAlly","ops":[["insight",2],["buff","priority",1,2,null]]},"驍勇善戦":{"phase":"active","rate":0.35,"to":"enemy","ops":[["group","self",[["buff","crit",0.4,2,null]]],["hit","physical",3.12,null]],"prepare":1},"鬼玄蕃":{"phase":"active","rate":0.3,"to":"self","ops":[["buff","nextIn",-0.3,2,null],["buff","leechPhysical",0.18,2,null],["group","enemy23",[["hit","physical",1.18,null]]]]},"越後流軍学":{"phase":"command","rate":1,"to":"self","ops":[]},"鬼美濃":{"phase":"passive","rate":1,"to":"self","ops":[]},"陣前無我":{"phase":"active","rate":0.55,"to":"self","ops":[["factionTaunt"]]},"鬼義重":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","guardDown",1,1,65,"bravery"],["hit","physical",2.14,null],["kijo"]]},"死灰復然":{"phase":"active","rate":0.45,"to":"allyLow","ops":[["overhealSelf"],["buff","in",0.18,1,"intelligence"]]},"破竹の勢い":{"phase":"passive","rate":1,"to":"self","ops":[["buff","crit",0.7,9,null],["buff","critPower",0.3,9,null]]},"相模の獅子":{"phase":"active","rate":0.45,"to":"ally23","ops":[["sagami"]]},"地黄八幡":{"phase":"active","rate":0.35,"to":"enemies","ops":[["hit","physical",1.74,null],["hojoControl"]],"prepare":1},"鬼十河":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["hit","physical",1.88,null],["status","stun",1,1,0,null]]},"一舟軒":{"phase":"active","rate":0.4,"to":"allyOther2","ops":[["heal",1.52,"intelligence"],["chanceScale",0.52,"intelligence",["shield",1,2]]]},"積水成淵":{"phase":"active","rate":0.35,"to":"self","ops":[["group","ally23",[["buff","leechStrategy",0.22,2,null]]],["group","enemy23",[["dot","water",0.88,2,"intelligence"]]]],"prepare":1},"鬼小島":{"phase":"pursuit","rate":0.55,"to":"last","ops":[["hit","physical",3.04,null]]},"帰蝶の舞":{"phase":"passive","rate":1,"to":"self","ops":[]},"非常の器":{"phase":"command","rate":1,"to":"allies","ops":[["buff","evade",0.35,2,null]]},"かかれ柴田":{"phase":"active","rate":0.5,"to":"self","ops":[["cleanse",2],["from",5,["commander",["group","allyOther",[["cleanse",2]]]]],["group","enemies",[["hit","physical",1.54,null]]]],"cool":1},"無想掃討":{"phase":"active","rate":0.6,"to":"self","ops":[["sweep"]]},"先陣鼓舞":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",2.42,null],["group","allyOther",[["nativeRate",0.16,0.04,2]]]]},"十面埋伏":{"phase":"active","rate":0.35,"to":"enemies","ops":[["buff","in",-0.18,2,"intelligence"],["hit","strategy",1.38,"intelligence"]],"prepare":1},"弾嵐雨霰":{"phase":"active","rate":0.45,"to":"enemy","ops":[["bullet"]],"cool":1},"甲山猛虎":{"phase":"active","rate":0.45,"to":"enemy2","ops":[["sealBonusHit"]]},"豊後の戦神":{"phase":"passive","rate":1,"to":"self","ops":[]},"運勝の鼻":{"phase":"passive","rate":1,"to":"self","ops":[]},"一念乱志":{"phase":"passive","rate":1,"to":"self","ops":[]},"一領具足":{"phase":"command","rate":1,"to":"self","ops":[]},"三河弓兵隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"三河武士":{"phase":"unit","rate":1,"to":"self","ops":[]},"伊賀忍者":{"phase":"unit","rate":1,"to":"self","ops":[]},"僧兵":{"phase":"unit","rate":1,"to":"self","ops":[]},"大太刀力士隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"母衣武者":{"phase":"unit","rate":1,"to":"self","ops":[]},"甲斐弓騎兵":{"phase":"unit","rate":1,"to":"self","ops":[]},"竜騎兵":{"phase":"unit","rate":1,"to":"self","ops":[]},"薩摩鉄砲隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"赤備え隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"越後先手組":{"phase":"unit","rate":1,"to":"self","ops":[]},"会盟の陣":{"phase":"command","rate":1,"to":"self","ops":[]},"奇策制勝":{"phase":"passive","rate":1,"to":"self","ops":[]},"姻戚同盟":{"phase":"active","rate":0.4,"to":"self","ops":[["special","marriage"]]},"専横専断":{"phase":"active","rate":0.4,"to":"self","ops":[["special","stacksActive"]]},"援護射撃":{"phase":"active","rate":0.4,"to":"allyOther","ops":[["buff","evade",0.3,1,null],["buff","helpFire",1,1,null]]},"機に乗ず":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["status","braveryDown",1,1,140],["status","intelligenceDown",1,1,140],["special","tauntCheck"]]},"虚を衝く":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["buff","probe",1,2,null]]},"追い崩し":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","strategy",1.46,"intelligence"],["status","shrink",1,1,0]]},"電光石火":{"phase":"active","rate":0.4,"to":"self","ops":[["group","enemy2",[["hit","physical",0.96]]],["group","allyOther",[["buff","leadership",48,2,null],["buff","cover",1,2,null]]]]},"上州の黄斑":{"phase":"command","rate":1,"to":"self","ops":[]},"啄木鳥":{"phase":"active","rate":0.4,"to":"enemy","ops":[["special","woodpecker"]]},"表裏比興":{"phase":"active","rate":0.55,"to":"enemy","ops":[["special","sanada"]]},"同気連枝":{"phase":"command","rate":1,"to":"self","ops":[]},"風姿綽約":{"phase":"command","rate":1,"to":"self","ops":[]},"松柏之操":{"phase":"command","rate":1,"to":"self","ops":[]},"風流武者":{"phase":"passive","rate":1,"to":"self","ops":[]},"まろばし":{"phase":"command","rate":1,"to":"self","ops":[]},"海道一":{"phase":"pursuit","rate":0.7,"to":"self","ops":[["special","naval"]]},"献身":{"phase":"command","rate":1,"to":"self","ops":[]},"伊達の粋":{"phase":"command","rate":1,"to":"self","ops":[]},"掃疑平乱":{"phase":"active","rate":0.35,"to":"selfAndOther","ops":[["buff","cleave",0.78,2,"speed"],["from",5,["percentStat","speed",0.2,2]]]},"槍の又左":{"phase":"passive","rate":1,"to":"self","ops":[]},"天下御免":{"phase":"pursuit","rate":0.65,"to":"last","ops":[["special","tengoku"]]},"騙し討ち":{"phase":"command","rate":1,"to":"self","ops":[]},"末世の道者":{"phase":"command","rate":1,"to":"self","ops":[]},"月華鶴影":{"phase":"command","rate":1,"to":"self","ops":[]},"三楽犬":{"phase":"active","rate":0.45,"to":"self","ops":[["special","threeDog"]],"cool":1},"内助の賢":{"phase":"command","rate":1,"to":"self","ops":[]},"尼御台":{"phase":"command","rate":1,"to":"self","ops":[]},"武田之赤備":{"phase":"passive","rate":1,"to":"self","ops":[["buff","crit",0.2,9]]},"三州総大将":{"phase":"active","rate":0.5,"to":"allies","ops":[["buff","leadership",24,2,"intelligence"],["buff","mikaHeal",1,2,null]],"cool":1},"三河魂":{"phase":"command","rate":1,"to":"self","ops":[]},"東国無双の麗":{"phase":"passive","rate":1,"to":"self","ops":[["buff","bravery",30,9,null],["buff","permaCombo",1,9,null]]},"時は今":{"phase":"active","rate":0.7,"to":"enemy2","ops":[["special","now"]]},"古今独歩":{"phase":"passive","rate":1,"to":"self","ops":[]},"一切皆空":{"phase":"passive","rate":1,"to":"self","ops":[]},"梟雄の計":{"phase":"active","rate":0.35,"to":"enemy23","ops":[["hit","strategy",1.28,"intelligence"],["special","owl"]],"prepare":1},"無刀取り":{"phase":"active","rate":0.5,"to":"enemy2","ops":[["status","damageDown",1,1,0.15],["buff","noSword",2,2,null]]},"百万一心":{"phase":"command","rate":1,"to":"self","ops":[]},"懐刀の謀臣":{"phase":"command","rate":1,"to":"self","ops":[]},"七本槍筆頭":{"phase":"passive","rate":1,"to":"self","ops":[["buff","cleave",0.92,9,null]]},"疾風迅雷":{"phase":"command","rate":1,"to":"self","ops":[]},"電光雷轟":{"phase":"pursuit","rate":0.65,"to":"last","ops":[["special","shock"]]},"新生":{"phase":"command","rate":1,"to":"self","ops":[]},"破陣乱舞":{"phase":"active","rate":0.5,"to":"self","ops":[["special","breakDance"]],"cool":1},"鬼若子":{"phase":"command","rate":1,"to":"self","ops":[]},"肥前の熊":{"phase":"passive","rate":1,"to":"self","ops":[]}});
+const CATALOG_TACTICS=Object.freeze({"三階菅笠":{"phase":"command","rate":1,"to":"self","ops":[]},"南予の知将":{"phase":"command","rate":1,"to":"self","ops":[]},"野の虎":{"phase":"pursuit","rate":0.45,"to":"enemy2","ops":[["hit","strategy",2.28,"intelligence"]]},"雨夜手拍子":{"phase":"active","rate":0.45,"to":"self","ops":[["special","amayote"]],"cool":1},"即断即決":{"phase":"pursuit","rate":0.35,"to":"self","ops":[["repeatGroup","enemy",0.5,[["dispel",2],["hit","strategy",2.06,"intelligence"]]]]},"一上一下":{"phase":"passive","rate":1,"to":"self","ops":[["buff","activeRate",0.12,9,null]]},"一六勝負":{"phase":"active","rate":0.4,"to":"self","ops":[["choice",[["group","enemy",[["hit","strategy",2.4,"intelligence"]]]],[["group","ally",[["heal",2.4,"intelligence"]]]]]]},"一刀両断":{"phase":"pursuit","rate":0.3,"to":"last","ops":[["hit","physical",3.16,null]]},"一力当先":{"phase":"active","rate":0.4,"to":"self","ops":[["buff","normalOut",0.5,2,null],["buff","cleave",0.7,2,null]]},"一行三昧":{"phase":"passive","rate":1,"to":"self","ops":[["buff","activeRate",0.14,9,null]]},"不意打ち":{"phase":"active","rate":0.45,"to":"enemy2","ops":[["randomControl",["seal","silence"],0.65]],"prepare":1},"五里霧中":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","confusion",2,1,0,null],["female",["buff","in",-0.06,2,null]]],"prepare":1},"以戦養戦":{"phase":"passive","rate":1,"to":"self","ops":[["buff","leechPhysical",0.25,9,null]]},"以逸待労":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","damageDown",1,1,0.26,"leadership"],["onceGroup","ally23",["heal",1.88,"leadership"]]],"prepare":1},"休養":{"phase":"passive","rate":1,"to":"self","ops":[]},"先制先登":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["hit","physical",1.22,null],["onceGroup","self",["buff","priority",1,1,null]]]},"先陣の勇":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",1.54,null],["speedStun",0.35,1],["group","self",[["buff","speed",20,2,null]]]]},"全力戦闘":{"phase":"passive","rate":1,"to":"self","ops":[]},"剛毅果断":{"phase":"active","rate":0.4,"to":"self","ops":[["buff","pursuitOut",0.35,3,null],["buff","activeIn",0.2,3,null]],"cool":1},"勇猛無比":{"phase":"active","rate":0.4,"to":"enemy","ops":[["group","self",[["buff","crit",0.25,2,null]]],["hit","physical",1.36,null],["scalingExtra",0.65,"speed",0.15,1.18]]},"南蛮渡来":{"phase":"active","rate":0.5,"to":"ally23","ops":[["christianHeal",1.44,1.72]],"prepare":1},"即断即決":{"phase":"pursuit","rate":0.35,"to":"self","ops":[["repeatGroup","enemy",0.5,[["dispel",2],["hit","strategy",2.06,"intelligence"]]]]},"参謀の助言":{"phase":"command","rate":1,"to":"allies","ops":[["buff","bravery",28,9,null],["buff","intelligence",28,9,null]]},"嚢沙之計":{"phase":"active","rate":0.3,"to":"enemy2","ops":[["dot","water",1.02,2,"intelligence"],["buff","strategyIn",-0.3,2,null]]},"回山倒海":{"phase":"pursuit","rate":0.35,"to":"enemy","ops":[["hit","physical",1.04,null],["dot","rout",0.94,2,"bravery"]]},"堅忍不抜":{"phase":"passive","rate":1,"to":"self","ops":[]},"境目奮戦":{"phase":"pursuit","rate":0.35,"to":"enemyLow","ops":[["hit","strategy",2.6,"intelligence"],["buff","healIn",-0.3,1,null]]},"大器の萌芽":{"phase":"command","rate":1,"to":"ally2","ops":[]},"大智不智":{"phase":"active","rate":0.3,"to":"enemy2","ops":[["dot","despair",1.04,2,"intelligence"],["buff","physicalIn",-0.2,2,null]]},"奇策縦横":{"phase":"active","rate":0.3,"to":"enemies","ops":[["hit","strategy",2.54,"intelligence"]],"prepare":1},"奇謀独断":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","silence",2,1,0,null]],"prepare":1},"奪気":{"phase":"active","rate":0.45,"to":"enemy2","ops":[["dispel",2],["onceGroup","self",["buff","intelligence",28,3,null]]]},"奮戦":{"phase":"active","rate":0.35,"to":"self","ops":[["combo"],["status","damageDown",1,1,0.15,null]]},"妖怪退治":{"phase":"active","rate":0.35,"to":"enemy","ops":[["dispel",1],["hit","physical",2.56,null]]},"威風凜々":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["hit","physical",2.38,null],["hitDebuff",0.42,2,2]]},"岐阜侍従":{"phase":"active","rate":0.35,"to":"enemy","ops":[["gifu"]]},"帰還の凱歌":{"phase":"active","rate":0.45,"to":"ally2","ops":[["lowHeal",1.32,1.72]]},"弓調馬服":{"phase":"active","rate":0.4,"to":"enemy","ops":[["bowDebuff"]]},"御旗楯無":{"phase":"passive","rate":1,"to":"self","ops":[]},"忠勤励行":{"phase":"active","rate":0.35,"to":"enemy","ops":[["group","ally2",[["buff","physicalOut",0.15,2,null]]],["hit","physical",2.96,null]],"prepare":1},"戦々恐々":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",1.62,null],["hit","strategy",1.62,"intelligence"],["status","speedDown",2,1,40,null]]},"戦意崩壊":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["status","guardDown",2,1,65,null],["status","intelligenceDown",2,1,65,null],["group","ownLeader",[["shield",2,2,1,true]]]]},"戮力同心":{"phase":"command","rate":1,"to":"self","ops":[]},"所向無敵":{"phase":"active","rate":0.3,"to":"enemies","ops":[["hit","physical",2.54,null]],"prepare":1},"按甲休兵":{"phase":"passive","rate":1,"to":"self","ops":[]},"攻守兼備":{"phase":"active","rate":0.4,"to":"enemy","ops":[["attackCounterGuard"]]},"文武両道":{"phase":"passive","rate":1,"to":"self","ops":[]},"有備無患":{"phase":"active","rate":0.45,"to":"ally2","ops":[["heal",1.08,"intelligence"]]},"槍の鈴":{"phase":"pursuit","rate":0.35,"to":"enemy","ops":[["hit","physical",2.32,null],["from",3,["group","self",[["heal",0.54,"bravery"]]]]]},"槍弾正":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",1.72,null],["status","silence",1,1,0,null]]},"武者の覚え":{"phase":"active","rate":0.3,"to":"enemies","ops":[["routOrHit"]]},"死中求活":{"phase":"passive","rate":1,"to":"self","ops":[]},"毘沙門天":{"phase":"passive","rate":1,"to":"self","ops":[]},"気勢衝天":{"phase":"command","rate":1,"to":"self","ops":[]},"気炎万丈":{"phase":"command","rate":1,"to":"enemy2","ops":[["buff","sealOpening",1,3,null]]},"水攻干計":{"phase":"active","rate":0.3,"to":"enemies","ops":[["dot","water",0.98,2,"intelligence"],["buff","healIn",-1,2,null]],"prepare":1},"燕飛":{"phase":"active","rate":0.4,"to":"enemy","ops":[["status","guardDown",2,1,60,"bravery"],["hit","physical",2.2,null]]},"独立独歩":{"phase":"passive","rate":1,"to":"self","ops":[["buff","pursuitRate",0.17,9,null]]},"理非曲直":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["hit","physical",1.92,null],["status","confusion",1,1,0,null]]},"甲州流軍学":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","strategy",1.86,"intelligence"],["group","allyOther",[["shield",1,1]]]]},"疑心暗鬼":{"phase":"passive","rate":1,"to":"self","ops":[]},"百戦錬磨":{"phase":"passive","rate":1,"to":"self","ops":[["buff","bravery",42,9,null],["buff","intelligence",42,9,null],["buff","leadership",42,9,null],["buff","speed",42,9,null]]},"百術千慮":{"phase":"active","rate":0.45,"to":"self","ops":[["multiRecover"]]},"百錬成鋼":{"phase":"passive","rate":1,"to":"self","ops":[["buff","bravery",35,9,null],["buff","intelligence",35,9,null],["buff","leadership",35,9,null],["buff","speed",35,9,null]]},"盤石耽々":{"phase":"passive","rate":1,"to":"self","ops":[]},"瞬息万変":{"phase":"active","rate":0.45,"to":"enemy","ops":[["conflict",1.62,1.58]]},"矢石飛交":{"phase":"active","rate":0.4,"to":"enemy","ops":[["hits","physical",0.84,2,4]]},"破天の轟":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["dot","fire",1.05,2,"intelligence"],["status","guardDown",2,1,20,null]],"prepare":1},"祓除":{"phase":"active","rate":0.45,"to":"ally2","ops":[["buff","bravery",24,2,null],["buff","intelligence",24,2,null],["buff","speed",24,2,null],["cleanse",2]]},"神妙剣":{"phase":"passive","rate":1,"to":"self","ops":[]},"秋水一色":{"phase":"active","rate":0.35,"to":"self","ops":[["group","selfAndOther",[["buff","strategyOut",0.2,2,null]]],["group","enemy2",[["hit","strategy",1.48,"intelligence"]]]],"prepare":1},"紅蓮の炎":{"phase":"active","rate":0.35,"to":"enemies","ops":[["hit","strategy",1.04,"intelligence"],["dot","fire",0.74,2,"intelligence"]],"prepare":1},"縦横馳突":{"phase":"active","rate":0.4,"to":"self","ops":[["combo"],["immunity","seal",1]]},"腹中鱗甲":{"phase":"passive","rate":1,"to":"self","ops":[]},"自立の志":{"phase":"active","rate":0.4,"to":"self","ops":[["group","enemies",[["status","taunt",2,1,0,null]]],["percentStat","leadership",0.55,2]]},"草木皆兵":{"phase":"active","rate":0.5,"to":"self","ops":[["group","enemy2",[["hit","strategy",1.42,null]]],["group","ally2",[["heal",1.06,"intelligence"]]]],"prepare":1},"荷駄崩し":{"phase":"active","rate":0.4,"to":"enemy2","ops":[["hit","strategy",1.34,"intelligence"],["buff","healIn",-0.4,1,null]]},"融通自在":{"phase":"active","rate":0.45,"to":"allyOther","ops":[["buff","activeRate",0.12,2,null,2]]},"血戦奮闘":{"phase":"passive","rate":1,"to":"self","ops":[["buff","healIn",0.6,9,null],["buff","crit",0.4,9,null]]},"警戒周到":{"phase":"command","rate":1,"to":"ally2","ops":[["buff","in",0.22,4,null]]},"金城湯池":{"phase":"active","rate":0.4,"to":"self","ops":[["group","enemy23",[["status","lure",1,1,0,null]]],["buff","skillIn",0.15,1,"intelligence"],["rest",0.78,"intelligence"]]},"金鼓連天":{"phase":"active","rate":0.4,"to":"self","ops":[["buff","activeOut",0.48,3,null],["buff","pursuitIn",0.25,3,null]],"cool":1},"鉄砲猛撃":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["hit","strategy",1.02,"intelligence"],["status","damageDown",2,1,0.12,null]]},"闇討ち":{"phase":"active","rate":0.45,"to":"enemyLeader","ops":[["hit","physical",3.32,null]],"prepare":1},"陣形崩し":{"phase":"active","rate":0.35,"to":"enemy23","ops":[["status","guardDown",2,1,48,"bravery"],["status","intelligenceDown",2,1,48,"bravery"],["hit","physical",1.02,null]],"prepare":1},"離心の計":{"phase":"active","rate":0.35,"to":"enemyLeader","ops":[["hit","physical",2.52,null],["status","damageDown",2,1,0.5,null]],"prepare":1},"雷神斬り":{"phase":"passive","rate":1,"to":"self","ops":[]},"霹靂一撃":{"phase":"active","rate":0.35,"to":"enemy","ops":[["thunderHit"]]},"静動自在":{"phase":"active","rate":0.3,"to":"laterAlly","ops":[["insight",2],["buff","priority",1,2,null]]},"驍勇善戦":{"phase":"active","rate":0.35,"to":"enemy","ops":[["group","self",[["buff","crit",0.4,2,null]]],["hit","physical",3.12,null]],"prepare":1},"鬼玄蕃":{"phase":"active","rate":0.3,"to":"self","ops":[["buff","nextIn",-0.3,2,null],["buff","leechPhysical",0.18,2,null],["group","enemy23",[["hit","physical",1.18,null]]]]},"越後流軍学":{"phase":"command","rate":1,"to":"self","ops":[]},"鬼美濃":{"phase":"passive","rate":1,"to":"self","ops":[]},"陣前無我":{"phase":"active","rate":0.55,"to":"self","ops":[["factionTaunt"]]},"鬼義重":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["status","guardDown",1,1,65,"bravery"],["hit","physical",2.14,null],["kijo"]]},"死灰復然":{"phase":"active","rate":0.45,"to":"allyLow","ops":[["overhealSelf"],["buff","in",0.18,1,"intelligence"]]},"破竹の勢い":{"phase":"passive","rate":1,"to":"self","ops":[["buff","crit",0.7,9,null],["buff","critPower",0.3,9,null]]},"相模の獅子":{"phase":"active","rate":0.45,"to":"ally23","ops":[["sagami"]]},"地黄八幡":{"phase":"active","rate":0.35,"to":"enemies","ops":[["hit","physical",1.74,null],["hojoControl"]],"prepare":1},"鬼十河":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["hit","physical",1.88,null],["status","stun",1,1,0,null]]},"一舟軒":{"phase":"active","rate":0.4,"to":"allyOther2","ops":[["heal",1.52,"intelligence"],["chanceScale",0.52,"intelligence",["shield",1,2]]]},"積水成淵":{"phase":"active","rate":0.35,"to":"self","ops":[["group","ally23",[["buff","leechStrategy",0.22,2,null]]],["group","enemy23",[["dot","water",0.88,2,"intelligence"]]]],"prepare":1},"鬼小島":{"phase":"pursuit","rate":0.55,"to":"last","ops":[["hit","physical",3.04,null]]},"帰蝶の舞":{"phase":"passive","rate":1,"to":"self","ops":[]},"非常の器":{"phase":"command","rate":1,"to":"allies","ops":[["buff","evade",0.35,2,null]]},"かかれ柴田":{"phase":"active","rate":0.5,"to":"self","ops":[["cleanse",2],["from",5,["commander",["group","allyOther",[["cleanse",2]]]]],["group","enemies",[["hit","physical",1.54,null]]]],"cool":1},"無想掃討":{"phase":"active","rate":0.6,"to":"self","ops":[["sweep"]]},"先陣鼓舞":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","physical",2.42,null],["group","allyOther",[["nativeRate",0.16,0.04,2]]]]},"十面埋伏":{"phase":"active","rate":0.35,"to":"enemies","ops":[["buff","in",-0.18,2,"intelligence"],["hit","strategy",1.38,"intelligence"]],"prepare":1},"弾嵐雨霰":{"phase":"active","rate":0.45,"to":"enemy","ops":[["bullet"]],"cool":1},"甲山猛虎":{"phase":"active","rate":0.45,"to":"enemy2","ops":[["sealBonusHit"]]},"豊後の戦神":{"phase":"passive","rate":1,"to":"self","ops":[]},"運勝の鼻":{"phase":"passive","rate":1,"to":"self","ops":[]},"一念乱志":{"phase":"passive","rate":1,"to":"self","ops":[]},"一領具足":{"phase":"command","rate":1,"to":"self","ops":[]},"三河弓兵隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"三河武士":{"phase":"unit","rate":1,"to":"self","ops":[]},"伊賀忍者":{"phase":"unit","rate":1,"to":"self","ops":[]},"僧兵":{"phase":"unit","rate":1,"to":"self","ops":[]},"大太刀力士隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"母衣武者":{"phase":"unit","rate":1,"to":"self","ops":[]},"甲斐弓騎兵":{"phase":"unit","rate":1,"to":"self","ops":[]},"竜騎兵":{"phase":"unit","rate":1,"to":"self","ops":[]},"薩摩鉄砲隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"赤備え隊":{"phase":"unit","rate":1,"to":"self","ops":[]},"越後先手組":{"phase":"unit","rate":1,"to":"self","ops":[]},"会盟の陣":{"phase":"command","rate":1,"to":"self","ops":[]},"奇策制勝":{"phase":"passive","rate":1,"to":"self","ops":[]},"姻戚同盟":{"phase":"active","rate":0.4,"to":"self","ops":[["special","marriage"]]},"専横専断":{"phase":"active","rate":0.4,"to":"self","ops":[["special","stacksActive"]]},"援護射撃":{"phase":"active","rate":0.4,"to":"allyOther","ops":[["buff","evade",0.3,1,null],["buff","helpFire",1,1,null]]},"機に乗ず":{"phase":"pursuit","rate":0.35,"to":"last","ops":[["status","braveryDown",1,1,140],["status","intelligenceDown",1,1,140],["special","tauntCheck"]]},"虚を衝く":{"phase":"active","rate":0.35,"to":"enemy2","ops":[["buff","probe",1,2,null]]},"追い崩し":{"phase":"active","rate":0.35,"to":"enemy","ops":[["hit","strategy",1.46,"intelligence"],["status","shrink",1,1,0]]},"電光石火":{"phase":"active","rate":0.4,"to":"self","ops":[["group","enemy2",[["hit","physical",0.96]]],["group","allyOther",[["buff","leadership",48,2,null],["buff","cover",1,2,null]]]]},"上州の黄斑":{"phase":"command","rate":1,"to":"self","ops":[]},"啄木鳥":{"phase":"active","rate":0.4,"to":"enemy","ops":[["special","woodpecker"]]},"表裏比興":{"phase":"active","rate":0.55,"to":"enemy","ops":[["special","sanada"]]},"同気連枝":{"phase":"command","rate":1,"to":"self","ops":[]},"風姿綽約":{"phase":"command","rate":1,"to":"self","ops":[]},"松柏之操":{"phase":"command","rate":1,"to":"self","ops":[]},"風流武者":{"phase":"passive","rate":1,"to":"self","ops":[]},"まろばし":{"phase":"command","rate":1,"to":"self","ops":[]},"海道一":{"phase":"pursuit","rate":0.7,"to":"self","ops":[["special","naval"]]},"献身":{"phase":"command","rate":1,"to":"self","ops":[]},"伊達の粋":{"phase":"command","rate":1,"to":"self","ops":[]},"掃疑平乱":{"phase":"active","rate":0.35,"to":"selfAndOther","ops":[["buff","cleave",0.78,2,"speed"],["from",5,["percentStat","speed",0.2,2]]]},"槍の又左":{"phase":"passive","rate":1,"to":"self","ops":[]},"天下御免":{"phase":"pursuit","rate":0.65,"to":"last","ops":[["special","tengoku"]]},"騙し討ち":{"phase":"command","rate":1,"to":"self","ops":[]},"末世の道者":{"phase":"command","rate":1,"to":"self","ops":[]},"月華鶴影":{"phase":"command","rate":1,"to":"self","ops":[]},"三楽犬":{"phase":"active","rate":0.45,"to":"self","ops":[["special","threeDog"]],"cool":1},"内助の賢":{"phase":"command","rate":1,"to":"self","ops":[]},"尼御台":{"phase":"command","rate":1,"to":"self","ops":[]},"武田之赤備":{"phase":"passive","rate":1,"to":"self","ops":[["buff","crit",0.2,9]]},"三州総大将":{"phase":"active","rate":0.5,"to":"allies","ops":[["buff","leadership",24,2,"intelligence"],["buff","mikaHeal",1,2,null]],"cool":1},"三河魂":{"phase":"command","rate":1,"to":"self","ops":[]},"東国無双の麗":{"phase":"passive","rate":1,"to":"self","ops":[["buff","bravery",30,9,null],["buff","permaCombo",1,9,null]]},"時は今":{"phase":"active","rate":0.7,"to":"enemy2","ops":[["special","now"]]},"古今独歩":{"phase":"passive","rate":1,"to":"self","ops":[]},"一切皆空":{"phase":"passive","rate":1,"to":"self","ops":[]},"梟雄の計":{"phase":"active","rate":0.35,"to":"enemy23","ops":[["hit","strategy",1.28,"intelligence"],["special","owl"]],"prepare":1},"無刀取り":{"phase":"active","rate":0.5,"to":"enemy2","ops":[["status","damageDown",1,1,0.15],["buff","noSword",2,2,null]]},"百万一心":{"phase":"command","rate":1,"to":"self","ops":[]},"懐刀の謀臣":{"phase":"command","rate":1,"to":"self","ops":[]},"七本槍筆頭":{"phase":"passive","rate":1,"to":"self","ops":[["buff","cleave",0.92,9,null]]},"疾風迅雷":{"phase":"command","rate":1,"to":"self","ops":[]},"電光雷轟":{"phase":"pursuit","rate":0.65,"to":"last","ops":[["special","shock"]]},"新生":{"phase":"command","rate":1,"to":"self","ops":[]},"破陣乱舞":{"phase":"active","rate":0.5,"to":"self","ops":[["special","breakDance"]],"cool":1},"鬼若子":{"phase":"command","rate":1,"to":"self","ops":[]},"肥前の熊":{"phase":"passive","rate":1,"to":"self","ops":[]}});
 const PARTIAL_RECIPES=new Set(["五里霧中","南蛮渡来","奪気","即断即決","妖怪退治","十面埋伏","相模の獅子","威風凜々","攻守兼備","一領具足","三河弓兵隊","三河武士","伊賀忍者","会盟の陣","僧兵","大太刀力士隊","姻戚同盟","機に乗ず","母衣武者","甲斐弓騎兵","竜騎兵","薩摩鉄砲隊","虚を衝く","赤備え隊","越後先手組","追い崩し","電光石火","啄木鳥","表裏比興","同気連枝","松柏之操","まろばし","伊達の粋","槍の又左","天下御免","騙し討ち","末世の道者","月華鶴影","三楽犬","武田之赤備","三州総大将","三河魂","古今独歩","一切皆空","無刀取り","懐刀の謀臣","破陣乱舞","肥前の熊","神妙剣","金城湯池","剛毅果断","越後流軍学"]);
 const OUTSIDE_BATTLE=new Set(['糧米召上','重農主義']);
 const liveSkills = Object.freeze({
@@ -593,7 +605,7 @@ const DOCTRINE_MINOR_BY_WARLORD=Object.freeze({"上杉謙信":{"武略":["剛力
 const doctrineMinorChoices=(name,school)=>DOCTRINE_MINOR_BY_WARLORD[name]?.[school]??DOCTRINES[school]?.minor??[];
 const DOCTRINE_BUDGET=5;
 function readDoctrine(value,warlord){
-  const school=Object.hasOwn(DOCTRINES,value?.school)?value.school:'';
+  const school=!S6_PROVISIONAL.has(warlord)&&Object.hasOwn(DOCTRINES,value?.school)?value.school:'';
   const c=DOCTRINES[school],major=doctrineMajorChoices(warlord,school).includes(value?.major)?value.major:'';
   const minor={};let left=DOCTRINE_BUDGET;
   for(const name of doctrineMinorChoices(warlord,school)){
@@ -606,7 +618,7 @@ function readDoctrine(value,warlord){
 const doctrinePoints=d=>Object.values(d.minor).reduce((a,b)=>a+b,0);
 
 // S5 rank unlocks, independent of the manually selected troop level.
-const rankTraits=Object.freeze({"三矢家訓":["special"],
+const rankTraits=Object.freeze({"土佐の礎":["special"],"立山行":["special"],"騎兵大将":["unit"],"親民鑑月集":["pending"],"三矢家訓":["special"],
 "上下一心":["special"],
 "人は城":["stat",0.05,"team","leadership"],
 "先駆け":["special"],
@@ -647,6 +659,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "急速Ⅲ":["stat",0.03,"self","speed"],
 "攻勢Ⅰ":["out",0.01,"team","all"],
 "攻勢Ⅱ":["out",0.013000000000000001,"team","all"],
+"攻勢Ⅲ":["out",0.016,"team","all"],
 "昇り龍":["unit"],
 "材徳兼備":["special"],
 "槍砲術Ⅱ":["unit"],
@@ -696,7 +709,11 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "馬術Ⅱ":["unit"],
 "馬術Ⅲ":["unit"],
 "高揚Ⅱ":["critDamage",0.038,"self","all"]});
-const rankByName=Object.freeze({"お初":[[1,"弓槍術Ⅱ"],[3,"攻勢Ⅱ"],[5,"知恵Ⅱ"]],
+const rankByName=Object.freeze({
+"長宗我部国親":[[0,"土佐の礎"],[1,"槍術Ⅱ"],[3,"攻勢Ⅲ"],[5,"知恵Ⅱ"]],
+"佐々成政":[[0,"騎兵大将"],[1,"立山行"],[3,"砲術Ⅱ"],[5,"牢固Ⅱ"]],
+"土居清良":[[0,"親民鑑月集"],[1,"破敵Ⅱ"],[3,"砲術Ⅲ"],[5,"防護Ⅱ"]],
+"小早川秀包":[[0,"奮戦Ⅲ"],[1,"砲術Ⅱ"],[3,"血気Ⅱ"],[5,"武威Ⅱ"]],"お初":[[1,"弓槍術Ⅱ"],[3,"攻勢Ⅱ"],[5,"知恵Ⅱ"]],
 "お江":[[1,"馬槍術Ⅱ"],[3,"守勢Ⅱ"],[5,"知恵Ⅱ"]],
 "ねね":[[1,"防護Ⅱ"],[3,"弓術Ⅱ"],[5,"知恵Ⅲ"]],
 "まつ":[[1,"馬槍術Ⅰ"],[3,"忍耐Ⅱ"],[5,"守勢Ⅲ"]],
@@ -973,7 +990,8 @@ function doctrineUI(t,i,slot){
   });
   function sync(){
     const a=allocations[t][i],d=a.doctrine,c=DOCTRINES[d.school];
-    school.value=d.school;settings.hidden=!c;
+    school.value=d.school;school.disabled=S6_PROVISIONAL.has(a.name);settings.hidden=!c;
+    legend.textContent=school.disabled?'兵学（S6新武将は未確認）':'兵学（奇は武将別・試作）';
     major.replaceChildren(new Option('選択なし',''),...doctrineMajorChoices(a.name,d.school).map(k=>new Option(k,k)));
     major.value=d.major;
     const provisional=c&&!DOCTRINE_MAJOR_BY_WARLORD[a.name]?.[d.school];
@@ -1190,9 +1208,12 @@ const newWounds=loss=>Math.round(loss*.896);
 const woundAttrition=wounded=>Math.round(wounded*.10);
 
 // These are the commander bonuses already modeled, not every commander effect in the game.
-const MODELED_COMMANDER_SKILLS=new Set(['一心一徳','越後二天','風林火山','水の如し','知者楽水','千成瓢箪','軍神','越後流軍学','鬼義重','相模の獅子','地黄八幡','無想掃討','先陣鼓舞','弾嵐雨霰','豊後の戦神','破竹の勢い','かかれ柴田','まろばし','啄木鳥','上州の黄斑','海道一','掃疑平乱','天下御免','時は今','一切皆空','無刀取り','百万一心','七本槍筆頭','疾風迅雷','電光雷轟','新生','破陣乱舞','鬼若子','肥前の熊','武田之赤備','三州総大将','三河魂','月華鶴影','末世の道者','尼御台','古今独歩']);
+const MODELED_COMMANDER_SKILLS=new Set(['三階菅笠','野の虎','雨夜手拍子','一心一徳','越後二天','風林火山','水の如し','知者楽水','千成瓢箪','軍神','越後流軍学','鬼義重','相模の獅子','地黄八幡','無想掃討','先陣鼓舞','弾嵐雨霰','豊後の戦神','破竹の勢い','かかれ柴田','まろばし','啄木鳥','上州の黄斑','海道一','掃疑平乱','天下御免','時は今','一切皆空','無刀取り','百万一心','七本槍筆頭','疾風迅雷','電光雷轟','新生','破陣乱舞','鬼若子','肥前の熊','武田之赤備','三州総大将','三河魂','月華鶴影','末世の道者','尼御台','古今独歩']);
 function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru']){
   const troops=Array(6).fill(MAX_TROOPS),wounded=Array(6).fill(0),turns=[];
+  // Previous-round losses are gross damage (before any healing), not changes in net troop count.
+  const roundLoss=Array(6).fill(0),previousLoss=Array(6).fill(0);
+  const sangai=Array(6).fill(null);
   const rankEffects=fighters.map(f=>rankBonus(f.rank));
   const {traits,mods}=rankModifiers([fighters.slice(0,3),fighters.slice(3)].map(team=>team.map(f=>f.name)),[fighters.map(f=>f.rank)]);
   const opening=traitStartingStats(fighters.map((f,i)=>militaryStats(f,unitTypes[Math.floor(i/3)])),traits,mods);
@@ -1372,7 +1393,15 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       const [kind,a,b,c,d,e]=op;
       const group=(t,seq)=>{for(const k of chooseRecipe(i,t)){if(done)break;applyRecipeOps(i,k,seq,name,used);}};
       switch(kind){
-        case 'special': recipeExtra(i,j,a,name);break;
+        case 'special':
+          if(a==='amayote'){
+            for(const k of sampleTargets(enemy(i),2,0,skillTargetWeight))if(!done)deal(i,k,'physical',1.10,name);
+            if(!done){
+              effect(i,i,'otherActiveOut',scaledSkillRate(.35,attr(i,'bravery')),2,name);
+              if(commanderSkill(i,name))effect(i,i,'amayoteHeal',1,2,name);
+            }
+          }else recipeExtra(i,j,a,name);
+          break;
         case 'group': group(a,b);break;
         case 'onceGroup': if(!used.has(op)){used.add(op);group(a,[b]);}break;
         case 'repeatGroup': group(a,c);if(!done&&rng()<b)group(a,c);break;
@@ -1436,6 +1465,29 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   function bump(i,key){const old=counts[i].get(key)??0;counts[i].set(key,old+1);return old;}
   const dotKinds=['fire','water','rout','despair','poison'];
   const hasDot=j=>dotKinds.some(k=>status[j].has(k));
+  function resolveSangai(i){
+    for(const k of allies(i)){
+      const pair=sangai[k];
+      if(!pair?.includes(i)||done||!alive(i))continue;
+      if(rng()>=scaledProcChance(.35,attr(k,'bravery')+attr(pair[1],'bravery')))continue;
+      const heal=previousLoss[i]>=.20*MAX_TROOPS;
+      note(who(k)+' の「三階菅笠」発動（'+(heal?'回復':'兵刃')+'）',true);
+      if(heal)recover(k,i,1.46,'三階菅笠','bravery');
+      else deal(k,target(k,'skill'),'physical',1.60,'三階菅笠');
+      if(!done&&commanderSkill(k,'三階菅笠'))
+        effect(k,k,'bravery',scaledSkillRate(8,attr(k,'bravery')),1,'三階菅笠',2);
+    }
+  }
+  function nanyoAfterNormal(i){
+    for(const k of allies(i)){
+      if(k===i||!has(k,'南予の知将')||done)continue;
+      const j=target(k,'skill');
+      if(j!=null&&rng()<scaledProcChance(.35,attr(k,'intelligence'))){
+        note(who(k)+' の「南予の知将」発動',true);
+        deal(k,j,'strategy',1.12,'南予の知将',1,null,'intelligence');
+      }
+    }
+  }
   function recipeBefore(i){
     for(const k of dotKinds){const a=status[i].get(k);if(done||!alive(i))return;if(a)deal(a.source,i,a.type,a.rate,a.label,1,'dot');}
     if(done||!alive(i))return;
@@ -1742,6 +1794,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
     }
     const isActive=liveSkills[n]?.phase==='active';
+    if(isActive&&n!==fighters[i].skills?.[0]&&!prepared[i].has(n)&&extra(i,'amayoteHeal'))
+      recover(i,i,.40,'雨夜手拍子','bravery');
     if(isActive&&!prepared[i].has(n)&&major(i,'離間の計')){
       for(const k of ['leechPhysical','leechStrategy'])effect(i,i,k,.0125,9,'兵学・離間の計',4);
     }
@@ -1831,7 +1885,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const highest=i=>enemy(i).sort((a,b)=>troops[b]-troops[a]||a-b)[0];
     const chainApplied=isPursuit&&major(i,'兵勢連鎖') ? .05*(1+chainStacks[i]) : 0;
     const teachingUp=.01*minor(i,'鬼気')-.02*minor(i,'天時')+supportUp[i]+(isStrategy?openingTakabou[i]:0)
-      +(type==='normal' ? .03*minor(i,'剛力'):0)+(phase==='active' ? .0125*minor(i,'神算'):0)
+      +(type==='normal'||kind==='normal'&&has(i,'野の虎') ? .03*minor(i,'剛力'):0)+(phase==='active' ? .0125*minor(i,'神算'):0)
       +(minorPhase==='active'&&tactic?.phase==='active'&&tactic.prepare>0 ? .015*minor(i,'大勇'):0)
       +chainApplied-(isPursuit ? .02*minor(i,'活路'):0)
       +(major(i,'破陣の勢い')&&j===highest(i) ? .06:0);
@@ -1857,10 +1911,11 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const swordOut=trait(i,'剣豪')&&side(i)!==side(j)&&opening[j].bravery>=opening[i].bravery ? .09:0;
     const traitIn=traitValue(j,'in',traitType)+(trait(j,'剣豪')&&side(i)!==side(j)&&opening[i].bravery<opening[j].bravery ? .09:0)+(dragonGuard[j] ? .22:0);
     const normalFocus=type==='normal'||kind==='normal'?warGodBonus(i):0;
+    const otherActiveOut=phase==='active'&&label!==fighters[i].skills?.[0]?extra(i,'otherActiveOut'):0;
     const onceOut=phase==='active'&&!isStrategy?liveEffects(i,'nextActiveOut').filter(b=>b.name!==label):[];
     const matasa=type==='normal'||kind==='normal'?extra(i,'matasa'):0;
     const zaitoku=liveEffects(i,'zaitokuNextDamage')[0];
-    const extraOut=(zaitoku?.amount??0)+extra(i,'out')+extra(i,isStrategy?'strategyOut':'physicalOut')+((type==='normal'||kind==='normal')?extra(i,'normalOut')+matasa:0)+(phase==='active'&&fighters[i].skills?.[0]===label&&has(i,'奇策制勝')?scaledSkillRate(.28,attr(i,'intelligence')):0)+onceOut.reduce((n,b)=>n+b.amount,0)+(isPursuit?extra(i,'pursuitOut'):0)+(phase==='active'?extra(i,'activeOut'):0);
+    const extraOut=otherActiveOut+(zaitoku?.amount??0)+extra(i,'out')+extra(i,isStrategy?'strategyOut':'physicalOut')+((type==='normal'||kind==='normal')?extra(i,'normalOut')+matasa:0)+(phase==='active'&&fighters[i].skills?.[0]===label&&has(i,'奇策制勝')?scaledSkillRate(.28,attr(i,'intelligence')):0)+onceOut.reduce((n,b)=>n+b.amount,0)+(isPursuit?extra(i,'pursuitOut'):0)+(phase==='active'?extra(i,'activeOut'):0);
     const incomingOnce=liveEffects(j,'nextIn').concat(liveEffects(j,isStrategy?'nextStrategyIn':'nextPhysicalIn'));
     const extraIn=extra(j,'in')+((type==='normal'||kind==='normal')?extra(j,'normalIn'):0)+extra(j,isStrategy?'strategyIn':'physicalIn')+(isPursuit?extra(j,'pursuitIn'):0)+(phase==='active'?extra(j,'activeIn'):0)+(phase==='active'||isPursuit?extra(j,'skillIn'):0)+incomingOnce.reduce((n,b)=>n+b.amount,0);
     for(const b of incomingOnce)consumeEffect(j,b);
@@ -1963,7 +2018,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   }
   function takeDamage(i,j,hit,details){
     const loss=Math.min(troops[j],hit);
-    troops[j]-=loss;
+    troops[j]-=loss;roundLoss[j]+=loss;
     const injuries=newWounds(loss);wounded[j]+=injuries;
     events.push({...details,attacker:i,target:j,hit,loss,left:troops[j],injuries});
     return loss;
@@ -2181,7 +2236,13 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       j=leader(i);
       note(who(i)+' の「波風」：'+who(j)+' を通常攻撃の対象に変更',true);
     }
-    const connected=deal(i,j,shot?'strategy':'normal',shot||1,'通常攻撃',1,'normal');
+    const tiger=has(i,'野の虎');
+    const rate=shot||1+(tiger&&commanderSkill(i,'野の虎')?scaledSkillRate(.15,attr(i,'intelligence')):0);
+    const connected=deal(i,j,shot||tiger?'strategy':'normal',rate,'通常攻撃',1,'normal');
+    if(!done&&alive(i)&&trait(i,'土佐の礎')&&rng()<.70){
+      effect(i,i,'intelligence',10,2,'土佐の礎',4);
+      note(who(i)+' の「土佐の礎」：知略＋10');
+    }
     const stolen=counts[i].get('波風・吸収回数')??0;
     if(namikaze&&connected&&!done&&alive(i)&&alive(j)&&stolen<10&&rng()<.80){
       counts[i].set('波風・吸収回数',stolen+1);
@@ -2203,6 +2264,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       note(who(i)+' の「軍神」：最大蓄力を消費');
     }
     if(!done)signalWarGod(i);
+    if(!done&&alive(i))nanyoAfterNormal(i);
     if(!connected||done)return;
     if(alive(j)){
       const cleave=has(i,'軍神')?0:extra(i,'cleave');
@@ -2523,6 +2585,17 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     prepareGenbou();
     beginRecipeBattle();secondaryBattle();
     for(const i of ids){
+      if(has(i,'三階菅笠')){
+        const ally=allies(i).filter(k=>k!==i).sort((a,b)=>attr(b,'bravery')-attr(a,'bravery')||a-b)[0];
+        sangai[i]=[i,ally];
+      }
+      if(has(i,'南予の知将')){
+        const down=scaledSkillRate(.30,attr(i,'intelligence'));
+        for(const j of ids)effect(i,j,'physicalOut',-down,3,'南予の知将',6,{locked:true});
+        note(who(i)+' の「南予の知将」：敵味方の兵刃与ダメージ−'+percentRate.format(down)+'（3ターン）',true);
+      }
+    }
+    for(const i of ids){
       const points=minor(i,'多謀');
       if(points){
         openingTakabou[i]=takabouBonus(attr(i,'intelligence'),points);
@@ -2543,6 +2616,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     for(const i of ids){
       const active=traits[i].filter(n=>!['unit','pending'].includes(traitMode(n)));
       if(active.length)note(who(i)+' のランク特性：'+active.join('、'),true);
+      if(trait(i,'立山行'))effect(i,i,'in',.10,3,'立山行',1,{locked:true});
       if(trait(i,'上下一心'))for(const j of sampleTargets(allies(i),2,.50))firstShield[j]=1;
     }
   }
@@ -2581,6 +2655,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   // Do not mutate caller-owned fighter data; opening and temporary stats are separate.
   fighters=fighters.map((f,i)=>({...f,...opening[i],boosts:{}}));
   for(turn=1;turn<=TURN_LIMIT;turn++){
+    for(const i of ids){previousLoss[i]=roundLoss[i];roundLoss[i]=0;}
     events=[];acted.clear();receivedNormal.fill(false);dealtThisTurn.fill(false);receivedHeal.fill(false);
     if(turn>1)for(const i of ids)wounded[i]-=woundAttrition(wounded[i]);
     if(turn===1){
@@ -2620,6 +2695,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(turn===2&&shareStatus[i]){shareStatus[i]=false;note(who(i)+' の「知者楽水・分担」が終了');}
       acted.add(i);dragonGuard[i]=false;
       let activeFired=false;pursuitFired[i]=false;
+      resolveSangai(i);if(done||!alive(i))continue;
       recipeBefore(i);if(!done&&alive(i))secondaryBefore(i);
       if(done||!alive(i))continue;
       if(has(i,'軍神')&&commanderSkill(i,'軍神'))gainWarGod(i);
@@ -2643,7 +2719,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       else for(const n of buckets[i].active){
         if(done||!alive(i))break;
         const row=CATALOG_TACTICS[n];
-        if(turn<(cooldown[i].get(n)??0))continue;
+        if(turn<(cooldown[i].get(n)??0)||(n==='武者の覚え'&&unitTypes[side(i)]!=='cavalry'))continue;
         if(prepared[i].has(n)){
           if(turn<prepared[i].get(n))continue;
           prepared[i].delete(n);

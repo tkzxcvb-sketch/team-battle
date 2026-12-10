@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "checkedDateJst": "2026-12-08",
+  "checkedDateJst": "2026-12-10",
   "fields": {
     "faction": "勢力",
     "clan": "家紋（出典では家門）"
   },
   "sourceUrl": "https://www.sanguo-zhi.com/wiki/general/",
-  "notes": "選択可能な66人。勢力と家門の対応は武将一覧、家門名の表記は武将詳細で確認。真田昌幸は本プロジェクトでの指定を優先。",
+  "notes": "選択可能な70人（S6の4人は仮実装）。勢力と家門の対応は武将一覧、家門名の表記は武将詳細で確認。真田昌幸は本プロジェクトでの指定を優先。",
   "warlords": [
     {"id":"uesugikenshin","name":"上杉謙信","faction":"上杉","clanId":"uesugi-clan","clan":"上杉家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/uesugikenshin/"},
     {"id":"kakizakikageie","name":"柿崎景家","faction":"上杉","clanId":"uesugi-clan","clan":"上杉家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/kakizakikageie/"},
@@ -73,6 +73,10 @@
     {"id":"obutoramasa","name":"飯富虎昌","faction":"武田","clanId":"takeda-clan","clan":"武田家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/obutoramasa/"},
     {"id":"takahashijouun","name":"高橋紹運","faction":"群雄","clanId":"otomo-clan","clan":"大友家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/takahashijouun/"},
     {"id":"kurodakanbee","name":"黒田官兵衛","faction":"豊臣","clanId":"toyotomi-clan","clan":"豊臣家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/kurodakanbee/"},
-    {"id":"ryuuzoujitakanobu","name":"龍造寺隆信","faction":"群雄","clanId":"ryuzoji-clan","clan":"龍造寺家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/ryuuzoujitakanobu/"}
+    {"id":"ryuuzoujitakanobu","name":"龍造寺隆信","faction":"群雄","clanId":"ryuzoji-clan","clan":"龍造寺家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/ryuuzoujitakanobu/"},
+    {"id":"chousokabekunichika","name":"長宗我部国親","faction":"群雄","clanId":"chosokabe-clan","clan":"長宗我部家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/chousokabekunichika/","provisional":true},
+    {"id":"sassanarimasa","name":"佐々成政","faction":"織田","clanId":"oda-clan","clan":"織田家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/sassanarimasa/","provisional":true},
+    {"id":"doikiyoyoshi","name":"土居清良","faction":"群雄","clanId":"saionji-clan","clan":"西園寺家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/doikiyoyoshi/","provisional":true},
+    {"id":"kobayakawahidekane","name":"小早川秀包","faction":"群雄","clanId":"mori-clan","clan":"毛利家","sourceUrl":"https://www.sanguo-zhi.com/wiki/general/kobayakawahidekane/","provisional":true}
   ]
 }

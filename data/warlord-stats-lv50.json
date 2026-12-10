@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "game": "信長の野望 真戦",
   "level": 50,
-  "checkedDate": "2026-12-07",
+  "checkedDate": "2026-12-10",
   "fields": {
     "bravery": "武勇",
     "intelligence": "知略",
@@ -10,7 +10,7 @@
     "leadership": "統率"
   },
   "condition": "Lv.50の基礎値。属性ポイント、ランクアップ（凸）、覚醒、兵学、装備、兵種・施設補正、戦法効果は含めない。",
-  "calculation": "武将詳細のLv.1基礎値＋成長値×49。詳細ページの掲載Lv.50値（小数第1位）とも照合。丸め前の値は同攻略Wikiの素属性比較表の元データと264項目すべて一致。",
+  "calculation": "武将詳細のLv.1基礎値＋成長値×49。詳細ページの掲載Lv.50値（小数第1位）とも照合。既存66名の丸め前の値は同攻略Wikiの素属性比較表と一致。S6の4名は公開されたLv.1と成長値から算出し、先行資料ベースの暫定値として登録。",
   "comparisonSourceUrl": "https://www.sanguo-zhi.com/wiki/tools/base-stats-ranking/",
   "warlords": [
     {"id":"uesugikenshin","name":"上杉謙信","stats":{"bravery":247,"intelligence":123.69,"speed":138.15,"leadership":186.2},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/uesugikenshin/"},
@@ -78,6 +78,10 @@
     {"id":"obutoramasa","name":"飯富虎昌","stats":{"bravery":202.7,"intelligence":94.69,"speed":108.53,"leadership":136.27},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/obutoramasa/"},
     {"id":"takahashijouun","name":"高橋紹運","stats":{"bravery":189.53,"intelligence":168.26,"speed":107.08,"leadership":183.55},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/takahashijouun/"},
     {"id":"kurodakanbee","name":"黒田官兵衛","stats":{"bravery":113.28,"intelligence":228.83,"speed":67.95,"leadership":166.87},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/kurodakanbee/"},
-    {"id":"ryuuzoujitakanobu","name":"龍造寺隆信","stats":{"bravery":180.08,"intelligence":124.98,"speed":77.16,"leadership":198.19},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/ryuuzoujitakanobu/"}
+    {"id":"ryuuzoujitakanobu","name":"龍造寺隆信","stats":{"bravery":180.08,"intelligence":124.98,"speed":77.16,"leadership":198.19},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/ryuuzoujitakanobu/"},
+    {"id":"chousokabekunichika","name":"長宗我部国親","stats":{"bravery":113.69,"intelligence":204.11,"speed":71.48,"leadership":162.83},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/chousokabekunichika/","provisional":true},
+    {"id":"sassanarimasa","name":"佐々成政","stats":{"bravery":210.4,"intelligence":150.11,"speed":134.66,"leadership":156.89},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/sassanarimasa/","provisional":true},
+    {"id":"doikiyoyoshi","name":"土居清良","stats":{"bravery":119.1,"intelligence":196.19,"speed":104.08,"leadership":152.52},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/doikiyoyoshi/","provisional":true},
+    {"id":"kobayakawahidekane","name":"小早川秀包","stats":{"bravery":183.47,"intelligence":133.88,"speed":120.92,"leadership":149.52},"sourceUrl":"https://www.sanguo-zhi.com/wiki/general/kobayakawahidekane/","provisional":true}
   ]
 }
