@@ -4,6 +4,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-10T19:18:00+09:00">2026/12/10 19:18</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-10T18:02:00+09:00">2026/12/10 18:02</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-10T13:07:00+09:00">2026/12/10 13:07</time><span>斉射の発動順とダメージ元を戦報で確認（挙動の変更なし）</span></li>
     <li><time datetime="2026-12-10T12:57:00+09:00">2026/12/10 12:57</time><span>兵種別の軍学Lv5を実装</span></li>
@@ -1211,6 +1212,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const warGodStacks=Array(6).fill(0), counselGuards=Array.from({length:6},()=>[]), revival=Array(6).fill(null);
   // Only the active-rate increase of 越後流軍学 is modeled here.
   const activeSupport=fighters.map(f=>f.skills?.includes('越後流軍学') ? .20 : 0);
+  const openingProc=Array(fighters.length);
   const extras=Array.from({length:6},()=>[]);
   const counts=Array.from({length:6},()=>new Map());
   const prepared=Array.from({length:6},()=>new Map()), cooldown=Array.from({length:6},()=>new Map());
@@ -1469,7 +1471,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(has(i,'休養'))recover(i,i,1,'休養',null,openingHeal[i]?.none);
     if(has(i,'大器の萌芽')&&turn>=5)for(const j of sampleTargets(allies(i),2,0))recover(i,j,1.08,'大器の萌芽');
     if(has(i,'非常の器')&&turn>=3&&turn<=5)for(const j of allies(i))recover(i,j,.66,'非常の器','intelligence',openingHeal[i]?.intelligence);
-    if(has(i,'戮力同心')&&rng()<scaledProcChance(.34,attr(i,'leadership'))){
+    if(has(i,'戮力同心')&&rng()<openingProc[i].rikuryoku){
       recover(i,i,.82,'戮力同心','leadership');
       for(const j of sampleTargets(allies(i).filter(k=>k!==i),byLowestTroops(i)[0]===i?1:2,0))recover(i,j,.82,'戮力同心','leadership');
     }
@@ -1477,7 +1479,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(rest&&rest.due<=turn){recipeRests[i]=null;recover(rest.source,i,rest.rate,rest.name+'・休養',rest.stat,rest.snapshot);}
   }
   function recipeAfter(i){
-    if(!alive(i)||done||!has(i,'毘沙門天')||rng()>=scaledProcChance(.40,attr(i,'bravery')))return;
+    if(!alive(i)||done||!has(i,'毘沙門天')||rng()>=openingProc[i].bishamonten)return;
     note(who(i)+' の「毘沙門天」発動',true);
     for(const j of sampleTargets(allies(i),2,.5))recover(i,j,.54,'毘沙門天','bravery');
     for(const j of sampleTargets(enemy(i),2,.5,skillTargetWeight))apply(i,j,'damageDown',1,{amount:bishamontenDamageDown(attr(i,'bravery'),attr(j,'bravery'))},'毘沙門天');
@@ -2581,7 +2583,14 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   for(turn=1;turn<=TURN_LIMIT;turn++){
     events=[];acted.clear();receivedNormal.fill(false);dealtThisTurn.fill(false);receivedHeal.fill(false);
     if(turn>1)for(const i of ids)wounded[i]-=woundAttrition(wounded[i]);
-    if(turn===1){prepareRankTraits();prepareDoctrines();prepareNewTactics();for(const i of ids)openingHeal[i]={none:healSnapshot(i,null),intelligence:healSnapshot(i,'intelligence'),leadership:healSnapshot(i,'leadership')};}
+    if(turn===1){
+      prepareRankTraits();prepareDoctrines();prepareNewTactics();
+      // Game support: fix only these activation chances after pre-battle effects.
+      for(const i of ids){
+        openingHeal[i]={none:healSnapshot(i,null),intelligence:healSnapshot(i,'intelligence'),leadership:healSnapshot(i,'leadership')};
+        openingProc[i]={bishamonten:scaledProcChance(.40,attr(i,'bravery')),rikuryoku:scaledProcChance(.34,attr(i,'leadership'))};
+      }
+    }
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
     applyTurnStartRankTraits();
     militaryTurn();
