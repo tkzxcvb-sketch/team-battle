@@ -631,7 +631,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "立身出世":["special"],
 "統帥Ⅰ":["stat",0.02,"self","leadership"],
 "統帥Ⅱ":["stat",0.025,"self","leadership"],
-"虚実":["pending"],
+"虚実":["special"],
 "血気Ⅰ":["out",0.016,"self","physical"],
 "血気Ⅱ":["out",0.022000000000000002,"self","physical"],
 "血気Ⅲ":["out",0.027999999999999997,"self","physical"],
@@ -2280,6 +2280,17 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       }
     }
   }
+  function afterActionRankTraits(i){
+    if(done||!alive(i)||!trait(i,'虚実'))return;
+    const recipients=allies(i).filter(j=>j===i||fighters[j].clanId==='sanada-clan');
+    for(const j of recipients)extras[j]=extras[j].filter(b=>b.name!=='虚実'||b.source!==i);
+    if(!enemy(i).some(j=>status[j].has('confusion')))return;
+    for(const j of recipients){
+      const amount=j===i?.03:.015;
+      effect(i,j,'in',amount,2,'虚実',1,{expires:turn+1});
+      note(who(i)+' の「虚実」：'+who(j)+' の被ダメージ−'+percentRate.format(amount)+'（1ターン）',true);
+    }
+  }
   function afterActionDoctrines(i,activeFired){
     if(done||!alive(i))return;
     for(const [name,fired,rate] of [['練磨',activeFired,.025],['警戒',pursuitFired[i],.03]]){
@@ -2558,13 +2569,13 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       if(done)break;
       if(!alive(i))continue;
       if(extra(i,'sealOpening')&&rng()<.70-.14*(turn-1))apply(i,i,'seal',1,{},'気炎万丈');
-      if(status[i].has('seal')){note(who(i)+' は封撃で通常攻撃できない');afterAction(i);recipeAfter(i);secondaryAfter(i);afterActionDoctrines(i,activeFired);continue;}
+      if(status[i].has('seal')){note(who(i)+' は封撃で通常攻撃できない');afterAction(i);recipeAfter(i);secondaryAfter(i);afterActionDoctrines(i,activeFired);afterActionRankTraits(i);continue;}
       const swings=comboExpiry[i]>=turn||extra(i,'permaCombo')?2:1;
       for(let hit=0;hit<swings&&!done;hit++){
         if(status[i].has('seal'))break;
         strikeNormal(i);
       }
-      afterAction(i);recipeAfter(i);secondaryAfter(i);afterActionDoctrines(i,activeFired);
+      afterAction(i);recipeAfter(i);secondaryAfter(i);afterActionDoctrines(i,activeFired);afterActionRankTraits(i);
       if(done)break;
     }
     if(!done)for(const i of ids)if(alive(i)&&trait(i,'越後の龍')&&!dealtThisTurn[i]){
@@ -2722,7 +2733,7 @@ $('play').onclick=()=>{
   const snapshots=[tacticsSnapshot(0),tacticsSnapshot(1)];
   const selected=snapshots.flat();
   const unitTypes=teamTroopTypes.slice(),unitLevels=teamTroopLevels.slice();
-  const result=simulateBattle(teams.flat().map((name,i)=>({name,faction:bonuses[Math.floor(i/3)]?.members[i%3]?.faction,...battleStats(statByName.get(name),pointAllocations[Math.floor(i/3)][i%3],bonuses[Math.floor(i/3)],unitLevels[Math.floor(i/3)]),rank:warlordRanks[Math.floor(i/3)][i%3],doctrine:warlordDoctrines[Math.floor(i/3)][i%3],skills:[selected[i].unique,...selected[i].gear],uniqueLevel:selected[i].uniqueLevel})),Math.random,unitTypes);
+  const result=simulateBattle(teams.flat().map((name,i)=>({name,faction:bonuses[Math.floor(i/3)]?.members[i%3]?.faction,clanId:bonuses[Math.floor(i/3)]?.members[i%3]?.clanId,...battleStats(statByName.get(name),pointAllocations[Math.floor(i/3)][i%3],bonuses[Math.floor(i/3)],unitLevels[Math.floor(i/3)]),rank:warlordRanks[Math.floor(i/3)][i%3],doctrine:warlordDoctrines[Math.floor(i/3)][i%3],skills:[selected[i].unique,...selected[i].gear],uniqueLevel:selected[i].uniqueLevel})),Math.random,unitTypes);
   s[result.outcome]++;
   s.h.unshift({...result,bonuses,unitTypes,unitLevels,pointAllocations,warlordRanks,warlordDoctrines,aNames:teams[0],bNames:teams[1],aTactics:tacticsSnapshot(0),bTactics:tacticsSnapshot(1)});s.h=s.h.slice(0,10);save();render();
 };
