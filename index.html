@@ -566,7 +566,7 @@ const rankTraits=Object.freeze({"三矢家訓":["special"],
 "剛猛Ⅱ":["normalTarget",0.5],
 "剛猛Ⅲ":["normalTarget",0.75],
 "剣豪":["special"],
-"勇烈":["pending"],
+"勇烈":["special"],
 "古狸":["special"],
 "善戦Ⅱ":["crit",0.028999999999999998,"self","all"],
 "器術Ⅱ":["unit"],
@@ -718,7 +718,7 @@ const rankByName=Object.freeze({"お初":[[1,"弓槍術Ⅱ"],[3,"攻勢Ⅱ"],[5,
 
 const unlockedTraits=(name,rank)=>(rankByName[name]??[]).filter(([at])=>at<=readRank(rank)).map(([,trait])=>trait);
 const traitMode=name=>rankTraits[name]?.[0]??'pending';
-const traitLabel=name=>name+(traitMode(name)==='unit'?'（兵種Lv.は手動）':traitMode(name)==='pending'?'（効果未対応）':traitMode(name)==='skillTarget'?'（狙われやすさは暫定）':'');
+const traitLabel=name=>name+(traitMode(name)==='unit'?'（兵種Lv.は手動）':traitMode(name)==='pending'?'（効果未対応）':traitMode(name)==='skillTarget'?'（狙われやすさは暫定）':name==='勇烈'?'（会心補正は暫定）':'');
 const CONTROL_TRAITS=new Set(['silence','stun','seal','taunt','lure','confusion','fatigue','paralysis']);
 function rankModifiers(teams,ranks){
   const flatRanks=ranks.flat(),traits=teams.flat().map((name,i)=>unlockedTraits(name,flatRanks[i]));
@@ -1730,6 +1730,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const buff=revival[j];
     if(!done&&loss>0&&alive(j)&&buff&&buff.expires>=turn&&rng()<.50)recover(buff.source,j,.66,'所領役帳・回生');
   }
+  const physicalCritChance=i=>Math.min(1,.02*minor(i,'豪勇')+extra(i,'crit')+traitValue(i,'crit','physical'));
   function deal(i,j,type,listedRate,label,conditionScale=1,kind=null,dependencyKey=null){
     if(j==null||!alive(j)||done)return false;
     const noSword=kind!=='echo'&&liveEffects(i,'noSword')[0];
@@ -1766,7 +1767,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const statKey=dependencyKey??DEPENDENT_SKILL_DAMAGE[label]?.[type];
     const rate=hiyoku?hiyokuRate(listedRate,attack,conditionScale):scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
     const has72=has(i,'七十二の計');
-    const critChance=Math.min(1,(isStrategy?(has72 ? .50:0)+waterStacks[i]*.05+extra(i,'strategyCrit')+scaledSkillRate(.02*minor(i,'妙策'),attack):.02*minor(i,'豪勇')+extra(i,'crit'))+traitValue(i,'crit',traitType));
+    const critChance=isStrategy?Math.min(1,(has72 ? .50:0)+waterStacks[i]*.05+extra(i,'strategyCrit')+scaledSkillRate(.02*minor(i,'妙策'),attack)+traitValue(i,'crit','strategy')):physicalCritChance(i);
     const critical=critChance>0&&rng()<critChance;
     const critBonus=critical?(isStrategy?(has72 ? .80:.50)+.025*minor(i,'奇謀'):.50+.025*minor(i,'突貫')+extra(i,'critPower'))+traitValue(i,'critDamage',traitType):0;
     const hostile=side(i)!==side(j);
@@ -2379,6 +2380,11 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     }
   }
   function doctrineBeforeAction(i){
+    if(trait(i,'勇烈')){
+      const chance=Math.max(0,physicalCritChance(i)),amount=14*(1+chance);
+      effect(i,i,'bravery',amount,1,'勇烈');
+      note(who(i)+' の「勇烈」：武勇＋'+Number(amount.toFixed(2))+'（1ターン）',true);
+    }
     if(minor(i,'神秘'))effect(i,i,rng()<.5?'physicalIn':'strategyIn',.03*minor(i,'神秘'),1,'兵学・神秘');
     if(turn===5&&minor(i,'強靭'))effect(i,i,troops[i]>MAX_TROOPS/2?'out':'in',.02*minor(i,'強靭'),4,'兵学・強靭');
     if(nerveUntil[i]===turn)nerveUntil[i]=0;
