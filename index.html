@@ -865,10 +865,11 @@ const readTactics = g => {
   const second=gearPool.includes(g[1])&&g[1]!==first?g[1]:'';
   return [first,second];
 };
+const readShingenLevel=n=>n===1?1:10;
 let equips=picked.map(t=>t.map(name=>({name,gear:['','']})));
 try{
   const stored=JSON.parse(localStorage.getItem(tacticsKey));
-  if(Array.isArray(stored))equips=picked.map((team,t)=>team.map((name,i)=>({name,gear:stored[t]?.[i]?.name===name?readTactics(stored[t][i].gear):['','']})));
+  if(Array.isArray(stored))equips=picked.map((team,t)=>team.map((name,i)=>({name,gear:stored[t]?.[i]?.name===name?readTactics(stored[t][i].gear):['',''],shingenLevel:stored[t]?.[i]?.name===name?readShingenLevel(stored[t][i].shingenLevel):10})));
 }catch{}
 function saveTactics(){
   try{localStorage.setItem(tacticsKey,JSON.stringify(equips));}
@@ -969,6 +970,14 @@ function gearUI(){
       const summary=document.createElement('summary');box.append(summary);
       const points=pointsUI(t,i,slot),doctrine=doctrineUI(t,i,slot);box.append(points.box,doctrine.box);
       const innate=document.createElement('span');innate.className='equip-note';box.append(innate);
+      const levelRow=document.createElement('div'),levelLabel=document.createElement('label'),shingenLevel=document.createElement('select');
+      shingenLevel.id='shingen-level-'+slot;levelLabel.htmlFor=shingenLevel.id;levelLabel.textContent='風林火山のレベル';
+      for(const level of [1,10])shingenLevel.add(new Option('Lv'+level,String(level)));
+      shingenLevel.addEventListener('change',()=>{
+        const rec=equips[t][i];if(uniqueTactics[rec.name]?.[0]!=='風林火山')return;
+        rec.shingenLevel=readShingenLevel(Number(shingenLevel.value));saveTactics();
+      });
+      levelRow.append(levelLabel,shingenLevel);levelRow.hidden=true;box.append(levelRow);
       const gear=[0,1].map(j=>{
         const label=document.createElement('label'),sel=document.createElement('select');
         sel.id='equip-'+slot+'-'+(j+1);label.htmlFor=sel.id;label.textContent='装備戦法 '+(j+1);
@@ -983,14 +992,16 @@ function gearUI(){
         });
         box.append(label,sel);return sel;
       });
-      side.append(box);return {box,summary,innate,gear,pointsUI:points,doctrine};
+      side.append(box);return {box,summary,innate,gear,levelRow,shingenLevel,pointsUI:points,doctrine};
     });
     $('equipment').append(side);return cards;
   });
 }
 const equipControls=gearUI();
 function syncTacticsCard(t,i){
-  const {box,summary,innate,gear}=equipControls[t][i],rec=equips[t][i],data=uniqueTactics[rec.name];
+  const {box,innate,gear,levelRow,shingenLevel}=equipControls[t][i],rec=equips[t][i],data=uniqueTactics[rec.name];
+  levelRow.hidden=data?.[0]!=='風林火山';
+  shingenLevel.value=String(readShingenLevel(rec.shingenLevel));
   syncEquipSummary(t,i);syncPointsCard(t,i);equipControls[t][i].doctrine.sync();
   if(data){
     const link=document.createElement('a');link.href='https://www.sanguo-zhi.com'+data[1];link.textContent=data[0]+'（'+tacticStatus(data[0])+'）';
@@ -1011,7 +1022,7 @@ function syncTactics(){
   }));
   syncTacticsTeam(0);syncTacticsTeam(1);refreshEquipmentValidity();
 }
-function tacticsSnapshot(t){return equips[t].map(x=>({unique:uniqueTactics[x.name]?.[0]??null,gear:x.gear.slice()}));}
+function tacticsSnapshot(t){return equips[t].map(x=>({unique:uniqueTactics[x.name]?.[0]??null,gear:x.gear.slice(),shingenLevel:readShingenLevel(x.shingenLevel)}));}
 
 const lineupRanks=teams=>teams.map((team,t)=>team.map((name,i)=>allocations[t][i].name===name?allocations[t][i].rank:0));
 function getLineup(){return selectors.map(team=>team.map(x=>x.value));}
@@ -2183,16 +2194,17 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const isBuff=flag.name==='風'||flag.name==='山';
     const extraChance=commanderSkill(i,'風林火山') ? .75 : .50;
     const label='風林火山・'+flag.name;
-    note(who(i)+' の「'+label+'」発動',true);
+    const level=readShingenLevel(fighters[i].shingenLevel),levelScale=level===1?.5:1;
+    note(who(i)+' の「'+label+'」発動（Lv'+level+'）',true);
     if(flag.name==='火'){
       const strikes=rng()<extraChance?2:1;
-      for(let hit=0;hit<strikes&&!done;hit++)deal(i,pick(enemy(i)),'physical',1.56,label);
+      for(let hit=0;hit<strikes&&!done;hit++)deal(i,pick(enemy(i)),'physical',1.56*levelScale,label);
       return;
     }
     const group=sampleTargets(isBuff?allies(i):enemy(i),2,extraChance);
     if(isBuff){
       const isWind=flag.name==='風';
-      const amount=Math.min(.95,scaledSkillRate(.22,attr(i,flag.stat)));
+      const amount=Math.min(.95,scaledSkillRate(.22*levelScale,attr(i,flag.stat)));
       for(const j of group){
         (isWind?wind:mountain)[j]={amount,expires:turn+1};
         note(who(j)+' の兵刃'+(isWind?'与ダメージ＋':'被ダメージ−')+percentRate.format(amount)+'（2ターン）');
@@ -2200,7 +2212,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     }else{
       for(const j of group){
         if(done)break;
-        deal(i,j,'strategy',.92,label);
+        deal(i,j,'strategy',.92*levelScale,label);
       }
     }
   }
@@ -2657,7 +2669,7 @@ $('play').onclick=()=>{
   const snapshots=[tacticsSnapshot(0),tacticsSnapshot(1)];
   const selected=snapshots.flat();
   const unitTypes=teamTroopTypes.slice(),unitLevels=teamTroopLevels.slice();
-  const result=simulateBattle(teams.flat().map((name,i)=>({name,faction:bonuses[Math.floor(i/3)]?.members[i%3]?.faction,...battleStats(statByName.get(name),pointAllocations[Math.floor(i/3)][i%3],bonuses[Math.floor(i/3)],unitLevels[Math.floor(i/3)]),rank:warlordRanks[Math.floor(i/3)][i%3],doctrine:warlordDoctrines[Math.floor(i/3)][i%3],skills:[selected[i].unique,...selected[i].gear]})),Math.random,unitTypes);
+  const result=simulateBattle(teams.flat().map((name,i)=>({name,faction:bonuses[Math.floor(i/3)]?.members[i%3]?.faction,...battleStats(statByName.get(name),pointAllocations[Math.floor(i/3)][i%3],bonuses[Math.floor(i/3)],unitLevels[Math.floor(i/3)]),rank:warlordRanks[Math.floor(i/3)][i%3],doctrine:warlordDoctrines[Math.floor(i/3)][i%3],skills:[selected[i].unique,...selected[i].gear],shingenLevel:selected[i].shingenLevel})),Math.random,unitTypes);
   s[result.outcome]++;
   s.h.unshift({...result,bonuses,unitTypes,unitLevels,pointAllocations,warlordRanks,warlordDoctrines,aNames:teams[0],bNames:teams[1],aTactics:tacticsSnapshot(0),bTactics:tacticsSnapshot(1)});s.h=s.h.slice(0,10);save();render();
 };
