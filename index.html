@@ -6,6 +6,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-12T13:11:00+09:00">2026/12/12 13:11</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T13:02:00+09:00">2026/12/12 13:02</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T12:57:00+09:00">2026/12/12 12:57</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T10:25:00+09:00">2026/12/12 10:25</time><span>武将特性「剛猛Ⅱ」の標的補正を仮実装（通常攻撃）</span></li>
@@ -2711,7 +2712,8 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
       // Game support: fix only these activation chances after pre-battle effects.
       for(const i of ids){
         openingHeal[i]={none:healSnapshot(i,null),intelligence:healSnapshot(i,'intelligence'),leadership:healSnapshot(i,'leadership')};
-        openingProc[i]={bishamonten:openingStatProc(attr(i,'bravery'),367,162/305,.40),rikuryoku:openingStatProc(attr(i,'leadership'),233,151/305,.34)};
+        // Bishamonten alone may fall below its listed 40% at low bravery (unverified).
+        openingProc[i]={bishamonten:openingStatProc(attr(i,'bravery'),367,162/305,0),rikuryoku:openingStatProc(attr(i,'leadership'),233,151/305,.34)};
       }
     }
     for(const states of status)for(const [n,v] of states)if(v.expires<turn)states.delete(n);
