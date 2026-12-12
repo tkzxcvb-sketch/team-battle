@@ -6,6 +6,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-12T13:02:00+09:00">2026/12/12 13:02</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T12:57:00+09:00">2026/12/12 12:57</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T10:25:00+09:00">2026/12/12 10:25</time><span>武将特性「剛猛Ⅱ」の標的補正を仮実装（通常攻撃）</span></li>
     <li><time datetime="2026-12-12T10:21:00+09:00">2026/12/12 10:21</time><span>武将特性「剛猛Ⅲ」の標的補正を実測に基づき調整（暫定）</span></li>
@@ -1205,12 +1206,14 @@ function dependencyMultiplier(value){
 function scaledSkillRate(listed,dependencyValue,other=1){
   return listed*(dependencyValue==null?1:Math.max(1,dependencyMultiplier(dependencyValue)*other));
 }
-function scaledProcChance(listed,dependencyValue){
-  return Math.min(1,scaledSkillRate(listed,dependencyValue));
+// Provisional for stat-dependent activation only; damage/healing multipliers stay separate.
+// Unmeasured checks start at the listed chance at stat zero. The two measured checks retain their NPC anchors.
+const PROC_PER_STAT=.0006;
+function scaledProcChance(listed,dependencyValue,{anchor=0,observed=listed,cap=1}={}){
+  const stat=Number.isFinite(dependencyValue)?Math.max(0,dependencyValue):0;
+  return Math.min(cap,Math.max(listed,observed+PROC_PER_STAT*(stat-anchor)));
 }
-// Provisional for these two tactics only: +0.6 percentage points per 10 opening stat points.
-// Anchors use 305 NPC checks at Kenshin's displayed stats; low-stat floors use the listed rates.
-const openingStatProc=(stat,anchor,observed,floor)=>Math.min(1,Math.max(floor,observed+.0006*((Number.isFinite(stat)?stat:0)-anchor)));
+const openingStatProc=(stat,anchor,observed,floor)=>scaledProcChance(floor,stat,{anchor,observed});
 const percentRate=new Intl.NumberFormat('ja-JP',{style:'percent',maximumFractionDigits:2});
 
 // Report-calibrated local approximations, not shared dependency curves.
@@ -1306,11 +1309,12 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   };
   const procChance=(i,name)=>{
     const skill=liveSkills[name];
-    const base=scaledProcChance(skill.rate,skill.rateDependsOn?attr(i,skill.rateDependsOn):null);
+    const dependentStat=name==='沈魚落雁'?KEIFUU_CHARM[fighters[i].name]:skill.rateDependsOn?attr(i,skill.rateDependsOn):null;
+    const base=scaledProcChance(skill.rate,dependentStat);
     const native=name===fighters[i].skills?.[0];
-    const prepUp=skill.prepare&&native&&has(i,'疑心暗鬼')?scaledSkillRate(.12,attr(i,'intelligence')):0;
+    const prepUp=skill.prepare&&native&&has(i,'疑心暗鬼')?scaledProcChance(.12,attr(i,'intelligence')):0;
     const kai=skill.phase==='active'&&!(counts[i].get('firstActive')??0)?liveEffects(i,'firstActive')[0]:null;
-    const ext=skill.phase==='active'?(activeSupport[i]+extra(i,'activeRate')+(native?0:extra(i,'gearActiveRate'))+(kai?(fighters[kai.source].name==='一条信龍'?scaledSkillRate(skill.prepare?.12:.08,attr(kai.source,'speed')):skill.prepare?.12:.08):0))*(status[i].has('shrink')?.75:1):0;
+    const ext=skill.phase==='active'?(activeSupport[i]+extra(i,'activeRate')+(native?0:extra(i,'gearActiveRate'))+(kai?(fighters[kai.source].name==='一条信龍'?scaledProcChance(skill.prepare?.12:.08,attr(kai.source,'speed')):skill.prepare?.12:.08):0))*(status[i].has('shrink')?.75:1):0;
     const support=ext*(name==='直諫敢行'&&turn<=2?2:1)+prepUp+(native?extra(i,'nativeRate'):0)+(skill.phase==='pursuit'?extra(i,'pursuitRate'):0)-(name==='鬼小島'?.05*Math.min(4,counts[i].get(name)??0):0);
     return Math.min(1,Math.max(0,base+support+(skill.phase==='active'&&native ? .01*minor(i,'果敢'):0)+(skill.phase==='pursuit' ? .01*(minor(i,'活路')+(native?minor(i,'兵家'):0)):0)+(skill.phase==='active'&&name!==fighters[i].skills?.[0]&&!receivedNormal[i]?mods[i].active:0)));
   };
@@ -1392,7 +1396,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         effect(i,i,'insight',1,9,'豊後の戦神');
         const k=['bravery','intelligence','leadership'].sort((a,b)=>attr(i,b)-attr(i,a))[0];
         if(commanderSkill(i,'豊後の戦神'))effect(i,i,k,20,9,'豊後の戦神');
-        effect(i,i,{bravery:'physicalOut',intelligence:'strategyOut',leadership:'activeRate'}[k],scaledSkillRate(k==='leadership'?.08:.12,attr(i,k)),9,'豊後の戦神');
+        effect(i,i,{bravery:'physicalOut',intelligence:'strategyOut',leadership:'activeRate'}[k],(k==='leadership'?scaledProcChance(.08,attr(i,k)):scaledSkillRate(.12,attr(i,k))),9,'豊後の戦神');
       }
     }
   }
@@ -1442,7 +1446,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
         case 'chance': if(rng()<a)applyRecipeOps(i,j,b,name,used);break;
         case 'chanceScale': if(rng()<scaledProcChance(a,attr(i,b)))applyRecipeOps(i,j,[c],name,used);break;
         case 'choice': applyRecipeOps(i,j,rng()<.5?a:b,name,used);break;
-        case 'speedStun': if(rng()<Math.max(.05,Math.min(.95,a+(attr(i,'speed')-attr(j,'speed'))/1000)))apply(i,j,'stun',b,{},name);break;
+        case 'speedStun': if(rng()<scaledProcChance(a,attr(i,'speed')-attr(j,'speed'),{cap:.95}))apply(i,j,'stun',b,{},name);break;
         case 'scalingExtra': if(rng()<scaledProcChance(a,attr(i,b))){effect(i,i,'crit',c,2,name,2);deal(i,pick(enemy(i).filter(k=>k!==j)),'physical',d,name);}break;
         case 'hitDebuff': effect(i,j,'hitOutDown',scaledSkillRate(a,attr(i,'bravery')),c,name,1,{charges:Math.min(4,b+(liveEffects(j,'hitOutDown')[0]?.charges??0))});break;
         case 'gifu': {const v=['bravery','intelligence'].every(k=>attr(i,k)>attr(j,k))?1.70:1.48;deal(i,j,'physical',v,name);deal(i,j,'strategy',v,name,scaledSkillRate(1,attr(i,'intelligence')));break;}
@@ -1685,7 +1689,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
           effect(i,lead,'nativeRate',.13,9,'会盟の陣');counts[i].set('会盟の陣',1);
         }
       }
-      if(has(i,'松柏之操'))effect(i,leader(i),'gearActiveRate',scaledSkillRate(.15,attr(i,'intelligence')),9,'松柏之操');
+      if(has(i,'松柏之操'))effect(i,leader(i),'gearActiveRate',scaledProcChance(.15,attr(i,'intelligence')),9,'松柏之操');
       if(has(i,'一領具足'))for(const j of allies(i))effect(i,j,'in',scaledSkillRate(.12,attr(i,'bravery')),2,'一領具足');
       if(has(i,'尼御台')){const j=leader(i);effect(i,j,'insight',1,2,'尼御台');effect(i,j,'in',scaledSkillRate(.18,attr(i,'intelligence')),2,'尼御台');}
       if(has(i,'新生'))for(const j of allies(i).filter(k=>k!==i))effect(i,j,'out',scaledSkillRate(.14,attr(i,'leadership')),9,'新生');
@@ -1870,7 +1874,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     if(done)return;
     for(const i of allies(actor)){
       if(i===actor||!has(i,'軍神')||warGodStacks[i]>=12)continue;
-      if(rng()<Math.min(.99,.66+.24*attr(i,'bravery')/423))gainWarGod(i);
+      if(rng()<scaledProcChance(.66,attr(i,'bravery'),{cap:.99}))gainWarGod(i);
     }
   }
   function triggerRevival(j,loss){
