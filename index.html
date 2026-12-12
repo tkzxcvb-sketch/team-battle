@@ -6,6 +6,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-12T20:24:00+09:00">2026/12/12 20:24</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T13:11:00+09:00">2026/12/12 13:11</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T13:02:00+09:00">2026/12/12 13:02</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-12T12:57:00+09:00">2026/12/12 12:57</time><span>計算アルゴリズムを改定</span></li>
@@ -1220,6 +1221,11 @@ const percentRate=new Intl.NumberFormat('ja-JP',{style:'percent',maximumFraction
 // Report-calibrated local approximations, not shared dependency curves.
 // 毘沙門天: calibrated around displayed caster bravery 405; floor and transfer assumed.
 const bishamontenDamageDown=(casterBravery,targetBravery)=>Math.min(.2108,Math.max(.09,.14766+.000277*(casterBravery-targetBravery)));
+// 越後流軍学: 知略321の実測609/768を79%に丸め、知略250の75%は未検証の仮置き。
+function echigoResistanceChance(intelligence){
+  const stat=Number.isFinite(intelligence)?Math.max(0,intelligence):0;
+  return Math.min(1,Math.max(0,.75+(stat-250)*(.04/71)));
+}
 const deepDebuff=intelligence=>Math.min(.95,.30+.000281*Math.max(0,intelligence));
 const takabouBonus=(intelligence,level)=>.01*level*(1+Math.max(0,intelligence-110)/525);
 const outgoingReportScale=(teaching,deep,wisdom,traitUp=0)=>Math.max(0,1+teaching+traitUp-deep-wisdom);
@@ -1251,7 +1257,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
   const supportUp=Array(6).fill(0), echigoCount=Array(6).fill(0);
   const openingDeep=Array(6).fill(0), openingTakabou=Array(6).fill(0);
   const warGodStacks=Array(6).fill(0), counselGuards=Array.from({length:6},()=>[]), revival=Array(6).fill(null);
-  // Only the active-rate increase of 越後流軍学 is modeled here.
+  // The fixed active-rate increase is separate from the resistance roll in recipeOnActive.
   const activeSupport=fighters.map(f=>f.skills?.includes('越後流軍学') ? .20 : 0);
   const openingProc=Array(fighters.length);
   const extras=Array.from({length:6},()=>[]);
@@ -1584,7 +1590,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     for(const j of sampleTargets(enemy(i),2,.5,skillTargetWeight))apply(i,j,'damageDown',1,{amount:bishamontenDamageDown(attr(i,'bravery'),attr(j,'bravery'))},'毘沙門天');
   }
   function recipeOnActive(i){
-    if(!has(i,'越後流軍学')||rng()>=scaledProcChance(.50,attr(i,'intelligence')))return;
+    if(!has(i,'越後流軍学')||rng()>=echigoResistanceChance(attr(i,'intelligence')))return;
     const types=['seal','silence','stun','fatigue'], team=allies(i);
     const fresh=types.filter(k=>team.some(j=>!extra(j,'immune:'+k)));
     const selected=pick(fresh.length?fresh:types);
