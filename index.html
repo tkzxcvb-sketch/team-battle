@@ -6,6 +6,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-17T22:13:00+09:00">2026/12/17 22:13</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-15T22:16:00+09:00">2026/12/15 22:16</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-15T20:08:00+09:00">2026/12/15 20:08</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-13T10:13:00+09:00">2026/12/13 10:13</time><span>計算アルゴリズムを改定</span></li>
@@ -63,7 +64,7 @@
 <p class="roster-copy">同じチームの装備戦法6枠では、同じ戦法を1回だけ使用できます。別チームと固有戦法は重複チェックの対象外です。</p><p id="equipmentMessage" class="equip-conflict" role="status"></p><div class="pickgrid" id="equipment" data-equipment-rule="no-team-duplicates"></div>
 <p class="roster-copy">出典：<a href="https://www.sanguo-zhi.com/entry/s5-newmeta-template/">S5テンプレ編成リスト</a>・<a href="https://www.sanguo-zhi.com/wiki/general/">武将詳細</a>・<a href="https://www.sanguo-zhi.com/wiki/tactic/">戦法一覧</a></p>
 </section>
-<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に100〜1,300ダメージ。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="report-modifiers-v2"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div><div class="troop-matchup" id="resultTroopA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div><div class="troop-matchup" id="resultTroopB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><section class="panel" id="latestResult" aria-labelledby="latestResultTitle" hidden><h2 id="latestResultTitle">直近1戦のリザルト</h2><p id="latestResultNote"></p><div id="latestResultTeams"></div></section><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇が高いほど乱数が上振れしやすく、防御側の統率が高いほどダメージを軽減します。残り兵力が少ないほど、100を超える部分を大きく抑えます。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。回天転運は能動・突撃などで付いた浄化可能な弱体化を2つまで解除します。指揮・受動由来の弱体化が残っていても、兵力回復は行います。戦法ダメージは仮の基礎ダメージ×戦法の倍率。ダメージ率・発動率に能力依存が明記されていれば上乗せのみ（仮：能力200で×1.3、300で×1.5、発動率は上限100％）。ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。三方挟撃は行動順に速度低下を反映し、乱世の華の計略部分は速度差を仮補正します。前後挟撃の連撃は通常攻撃のたびに突撃を判定します。兵種相性は敵へのダメージに1回だけ適用し、回復や味方への誤射には適用しません。<br><a class="troop-doc" href="https://github.com/tkzxcvb-sketch/team-battle/blob/main/docs/simulator-assumptions.md">仮ルールと検証項目</a>混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・ランクと能力ポイント・兵種とレベル・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
+<p class="battle-rules">各武将の初期兵力は10,000。毎ターン速度が高い順に1回ずつ行動し、ランダムな敵に通常攻撃。a・Aの兵力が0で即決着。8ターンで決着しなければ引き分け。</p><div class="teams" aria-label="直近の対戦結果" data-battle-model="report-modifiers-v2"><div class="team">チーム abc<div class="score" id="x">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="a"></div><div class="team-bonus" id="resultBonusA"></div><div class="troop-matchup" id="resultTroopA"></div></div><b>VS</b><div class="team red">チーム ABC<div class="score" id="y">–</div><small class="total-caption">合計残り兵力</small><div class="members" id="b"></div><div class="team-bonus" id="resultBonusB"></div><div class="troop-matchup" id="resultTroopB"></div></div></div><h2 id="status" aria-live="polite">対戦スタート</h2><p id="statStatus" class="battle-footnote" role="status">Lv.50基礎値を読み込み中…</p><button id="play" disabled>⚔ 対戦する</button><section class="panel" id="latestResult" aria-labelledby="latestResultTitle" hidden><h2 id="latestResultTitle">直近1戦のリザルト</h2><p id="latestResultNote"></p><div id="latestResultTeams"></div></section><details class="panel troop-log"><summary>ダメージと行動順のルール（試作）</summary><p class="battle-footnote">攻撃側の武勇と防御側の統率がダメージの基準に影響します。通常攻撃は攻撃直前の兵力を参照し、低兵力では相手の統率による補正も加わります。速度が同じ場合のみ抽選し、行動前に兵力が0になった武将は攻撃できません。対応戦法のみ発動。回天転運は能動・突撃などで付いた浄化可能な弱体化を2つまで解除します。指揮・受動由来の弱体化が残っていても、兵力回復は行います。戦法ダメージは仮の基礎ダメージ×戦法の倍率。ダメージ率・発動率に能力依存が明記されていれば上乗せのみ（仮：能力200で×1.3、300で×1.5、発動率は上限100％）。ダメージ・回復量・効果の持続判定は試作式です。計略は双方の知略を参照し、回復は使い手の知略と兵力を参照します。三方挟撃は行動順に速度低下を反映し、乱世の華の計略部分は速度差を仮補正します。前後挟撃の連撃は通常攻撃のたびに突撃を判定します。兵種相性は敵へのダメージに1回だけ適用し、回復や味方への誤射には適用しません。<br><a class="troop-doc" href="https://github.com/tkzxcvb-sketch/team-battle/blob/main/docs/simulator-assumptions.md">仮ルールと検証項目</a>混乱は単体の強制対象指定より優先し、2つ以上の対象を取る効果の処理は簡略化しています。</p></details><details class="panel troop-log" id="battleLog" open hidden><summary>直近の戦闘ログ</summary><div id="turnLog"></div></details><div class="panel"><h2>累計対戦成績（兵力制）</h2><p class="battle-footnote">戦法対応後の通算です。連携補正を追加する前の対戦も含みます。</p><p id="total"></p><div class="stats" id="stats"></div></div><div class="panel"><h2>直近10戦</h2><div id="history"></div></div><button class="secondary" id="reset">成績をリセット</button><p id="notice">編成・ランクと能力ポイント・兵種とレベル・戦法・成績はこの端末のブラウザに保存されます。</p></main><script>
 'use strict';
 const $ = id => document.getElementById(id);
 const key = 'team-battle-tactics-combat-v1';
@@ -1178,8 +1179,9 @@ function healTroopBase(troops){
 function healPotency(rate,stat,troops){return rate*(1.02*Math.max(0,stat)+healTroopBase(troops));}
 function clampBaseHit(value){return Math.max(MIN_HIT,Math.min(MAX_HIT,Math.round(value)));}
 // Provisional: the effective bravery-leadership gap shifts the common physical center,
-// not just the odds of rolling high. A normal attack uses that same base at 100%.
-function rollDamage(attack,defense,troops,roll,isStrategy){
+// not just the odds of rolling high.
+const NORMAL_LOW_TROOP_MODEL=Object.freeze({start:1500,end:3000,referenceDefense:180,base:23.79,defenseSlope:.8744});
+function rollDamage(attack,defense,troops,roll,isStrategy,isPhysicalNormal=false){
   if(isStrategy){
     const m=STRATEGY_MODEL,pivot=Math.max(125,m.pivot+m.pivotSlope*(attack-179));
     const center=m.ceiling/(1+Math.pow(Math.max(0,defense)/pivot,m.exponent));
@@ -1187,7 +1189,13 @@ function rollDamage(attack,defense,troops,roll,isStrategy){
   }
   const center=DAMAGE_MODEL.physicalEvenBase+DAMAGE_MODEL.physicalStatGap*(attack-defense);
   const randomFactor=1+DAMAGE_MODEL.physicalRandomSpread*(2*roll-1);
-  return clampBaseHit(center*damageTroopFactor(troops)*randomFactor);
+  const legacyBase=clampBaseHit(center*damageTroopFactor(troops)*randomFactor);
+  const m=NORMAL_LOW_TROOP_MODEL;
+  if(!isPhysicalNormal||troops>=m.end)return legacyBase;
+  // Shift only the physical normal-hit center. Preserve the original roll and
+  // apply the existing per-hit multipliers to both terms together in deal().
+  const weight=Math.min(1,(m.end-troops)/(m.end-m.start));
+  return Math.max(1,legacyBase+weight*(m.base-m.defenseSlope*(defense-m.referenceDefense)));
 }
 // Slot order: 0=a, 1=b, 2=c, 3=A, 4=B, 5=C. Leaders are always 0 and 3.
 
@@ -1929,7 +1937,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const militaryPierce=extra(i,'militaryPierce');
     const defense=attr(j,isStrategy?'intelligence':'leadership')*(1-Math.min(.90,extra(i,'pierce')))*(1-militaryPierce);
     const roll=rng(), hiyoku=label==='比翼連理'&&isStrategy;
-    const value=kind==='volley'?105*troops[i]/MAX_TROOPS*(.95+.10*roll):hiyoku?hiyokuBase(attack,defense,troops[i],roll):rollDamage(attack,defense,troops[i],roll,isStrategy);
+    const value=kind==='volley'?105*troops[i]/MAX_TROOPS*(.95+.10*roll):hiyoku?hiyokuBase(attack,defense,troops[i],roll):rollDamage(attack,defense,troops[i],roll,isStrategy,type==='normal'&&kind==='normal');
     const statKey=dependencyKey??DEPENDENT_SKILL_DAMAGE[label]?.[type];
     const rate=hiyoku?hiyokuRate(listedRate,attack,conditionScale):scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
     const has72=has(i,'七十二の計');
