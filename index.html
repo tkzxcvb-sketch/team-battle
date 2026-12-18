@@ -6,6 +6,7 @@
   <p>日時は日本時間です。</p>
   <!-- 利用者向けの変更を新しい順に追記。計算式の変更は「計算アルゴリズムを改定」、武将特性は特性名、武将ごとの兵学追加は武将名を記載。 -->
   <ul>
+    <li><time datetime="2026-12-18T22:11:00+09:00">2026/12/18 22:11</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-17T22:13:00+09:00">2026/12/17 22:13</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-15T22:16:00+09:00">2026/12/15 22:16</time><span>計算アルゴリズムを改定</span></li>
     <li><time datetime="2026-12-15T20:08:00+09:00">2026/12/15 20:08</time><span>計算アルゴリズムを改定</span></li>
@@ -1166,9 +1167,9 @@ function damageTroopFactor(troops){
   }
   return 1;
 }
-function strategyTroopFactor(troops){
+function strategyTroopFactor(troops,isKajuSeijo=false){
   const ratio=Math.max(0,Math.min(1,troops/MAX_TROOPS));
-  return .08+.92*Math.pow(ratio,1.15);
+  return .08+.92*Math.pow(ratio,isKajuSeijo?.30:1.15);
 }
 // Empirical recovery curve: low troop domain from published observations; high domain provisional.
 const HEAL_CURVE=Object.freeze([[0,0],[2000,200],[3500,284],[5000,336],[9179,451],[10408,475]]);
@@ -1181,11 +1182,11 @@ function clampBaseHit(value){return Math.max(MIN_HIT,Math.min(MAX_HIT,Math.round
 // Provisional: the effective bravery-leadership gap shifts the common physical center,
 // not just the odds of rolling high.
 const NORMAL_LOW_TROOP_MODEL=Object.freeze({start:1500,end:3000,referenceDefense:180,base:23.79,defenseSlope:.8744});
-function rollDamage(attack,defense,troops,roll,isStrategy,isPhysicalNormal=false){
+function rollDamage(attack,defense,troops,roll,isStrategy,isPhysicalNormal=false,isKajuSeijo=false){
   if(isStrategy){
     const m=STRATEGY_MODEL,pivot=Math.max(125,m.pivot+m.pivotSlope*(attack-179));
     const center=m.ceiling/(1+Math.pow(Math.max(0,defense)/pivot,m.exponent));
-    return Math.max(1,Math.round(center*strategyTroopFactor(troops)*(1+m.spread*(2*roll-1))));
+    return Math.max(1,Math.round(center*strategyTroopFactor(troops,isKajuSeijo)*(1+m.spread*(2*roll-1))));
   }
   const center=DAMAGE_MODEL.physicalEvenBase+DAMAGE_MODEL.physicalStatGap*(attack-defense);
   const randomFactor=1+DAMAGE_MODEL.physicalRandomSpread*(2*roll-1);
@@ -1937,7 +1938,7 @@ function simulateBattle(fighters,rng=Math.random,unitTypes=['ashigaru','ashigaru
     const militaryPierce=extra(i,'militaryPierce');
     const defense=attr(j,isStrategy?'intelligence':'leadership')*(1-Math.min(.90,extra(i,'pierce')))*(1-militaryPierce);
     const roll=rng(), hiyoku=label==='比翼連理'&&isStrategy;
-    const value=kind==='volley'?105*troops[i]/MAX_TROOPS*(.95+.10*roll):hiyoku?hiyokuBase(attack,defense,troops[i],roll):rollDamage(attack,defense,troops[i],roll,isStrategy,type==='normal'&&kind==='normal');
+    const value=kind==='volley'?105*troops[i]/MAX_TROOPS*(.95+.10*roll):hiyoku?hiyokuBase(attack,defense,troops[i],roll):rollDamage(attack,defense,troops[i],roll,isStrategy,type==='normal'&&kind==='normal',label==='家中整序');
     const statKey=dependencyKey??DEPENDENT_SKILL_DAMAGE[label]?.[type];
     const rate=hiyoku?hiyokuRate(listedRate,attack,conditionScale):scaledSkillRate(listedRate,statKey?attr(powerUser,statKey):null,conditionScale);
     const has72=has(i,'七十二の計');
